@@ -1,0 +1,16 @@
+name = "z5-lut-hub"
+compatibility_date = "2025-10-01"
+pages_build_output_dir = "."
+
+# Bind these in Cloudflare Dashboard -> Pages -> Settings -> Functions -> Bindings:
+# 1. D1 database binding: Variable name = DB, Database = z5-lut-db
+# 2. R2 bucket binding:   Variable name = BUCKET, Bucket = z5-lut-files
+
+[[d1_databases]]
+binding = "DB"
+database_name = "z5-lut-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "nikon-lut-hub"

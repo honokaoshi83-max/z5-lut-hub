@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WonderLantern Z5 LUT Hub · 在线转换与社区收集（离线原型）</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brand-home">
+        <img class="brand-mark-img" src="assets/img/brand-icon.jpg" alt="WonderLantern Z5">
+        <div class="brand-text">
+          <strong>Z5 LUT Hub</strong>
+          <small>WONDER LANTERN · C140 L84</small>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="主导航">
+        <button class="nav-tab active" data-view="gallery">社区发现</button>
+        <button class="nav-tab" data-view="converter">在线转换 &amp; 投稿</button>
+        <button class="nav-tab" data-view="arch">上线架构对照</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="offline-pill" title="当前以 IndexedDB 模拟 Cloudflare R2，localStorage 模拟 Supabase">
+          <span class="offline-dot"></span>离线原型 · 本地 R2 + DB
+        </span>
+        <button class="basket-btn" id="open-basket">
+          SD 卡装卡篮 <span class="badge-count" id="basket-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. 社区发现首页 -->
+    <section id="view-gallery" class="view-panel active">
+      <div class="hero">
+        <div class="hero-left">
+          <div class="hero-kicker">✦ WONDER LANTERN · NIKON Z5 C140</div>
+          <h1>Nikon Z5 <span>L84 LUT</span> 社区与转换中心</h1>
+          <p>收录 WonderLantern Z5 C140 随包预设与社区分享，支持在线将 <code>.cube</code> / <code>.3dl</code> / HaldCLUT 转为机内直出 <code>.L84</code>，同时完整保留源文件与成品。</p>
+          <div class="hero-stats">
+            <span class="stat-item"><strong id="stat-total">0</strong>款预设</span>
+            <span class="stat-item"><strong id="stat-downloads">0</strong>次累计下载</span>
+            <span class="stat-item"><strong id="stat-likes">0</strong>次社区点赞</span>
+            <span class="stat-item"><strong>16</strong>机内槽位一键打包</span>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <button class="btn-primary" id="hero-go-convert">+ 上传 / 转换 LUT</button>
+          <button id="global-sample-btn">更换预览样片</button>
+          <input type="file" id="global-sample-input" accept="image/jpeg,image/png,image/webp" hidden>
+        </div>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-strip-label">✦ 预览样片</span>
+        <div class="sample-pills" id="sample-switcher"></div>
+        <span class="sample-credit" id="sample-credit"></span>
+      </div>
+
+      <div class="toolbar">
+        <div class="category-bar" id="category-bar"></div>
+        <div class="toolbar-right">
+          <input type="search" id="search-input" class="search-input" placeholder="搜索风格名、英文名或作者...">
+          <div class="sort-group" id="sort-group">
+            <button class="sort-btn active" data-sort="downloads">下载最多</button>
+            <button class="sort-btn" data-sort="likes">点赞最多</button>
+            <button class="sort-btn" data-sort="newest">最新上传</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lut-grid" id="lut-grid"></div>
+    </section>
+
+    <!-- 2. 在线转换与投稿工作台 -->
+    <section id="view-converter" class="view-panel">
+      <div class="converter-layout">
+        <div class="panel-card">
+          <h2>1. 导入 LUT 并实时预览</h2>
+          <p class="panel-sub">基于 <code>Z5-LUT-Converter.html</code> 同款浏览器内核，全程本地运算，支持 <code>.cube</code>、<code>.3dl</code>、HaldCLUT PNG、<code>.WL3</code>。</p>
+
+          <div class="dropzone" id="conv-dropzone">
+            <strong>拖入 LUT 文件到此处，或点击选择</strong>
+            <small>支持 .cube / .3dl / HaldCLUT PNG / .WL3 / .WL3L</small>
+          </div>
+          <input type="file" id="conv-file-input" accept=".cube,.3dl,.png,.wl3,.wl3l" hidden>
+
+          <div class="conv-preview-box">
+            <canvas id="conv-canvas" width="720" height="480"></canvas>
+            <span class="preview-hint" style="opacity:1">按住画面对比原图</span>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <small id="conv-file-meta" style="color:var(--text-muted)">尚未导入文件（可从项目 <code>assets/cubes/</code> 目录拖入任意 .cube 测试）</small>
+            <div style="display:flex;gap:8px">
+              <button class="btn-sm" id="conv-load-demo">载入示例 .cube</button>
+              <button class="btn-sm" id="conv-change-sample">换样片</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2>2. 填写机内菜单名与社区信息</h2>
+          <p class="panel-sub">自动校验 Nikon Z5 固件 GB2312 一级字库与 24 字符上限；发布时同时保留源文件与 <code>.L84</code>。</p>
+
+          <div class="form-grid">
+            <div class="form-row-2">
+              <div class="field">
+                <label for="f-zh">中文菜单名（Z5 屏幕显示，≤24字）</label>
+                <input type="text" id="f-zh" maxlength="24" placeholder="例如：复古富士胶片">
+              </div>
+              <div class="field">
+                <label for="f-en">英文菜单名（ASCII，≤24字符）</label>
+                <input type="text" id="f-en" maxlength="24" placeholder="例如：FUJI RETRO">
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="field">
+                <label for="f-cat">首页分类</label>
+                <select id="f-cat">
+                  <option value="film">胶片模拟</option>
+                  <option value="cinema">电影感</option>
+                  <option value="japan">日系清新</option>
+                  <option value="portrait">人像肤色</option>
+                  <option value="landscape">风光色彩</option>
+                  <option value="mono">黑白质感</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f-slot">导出槽位编号（1.L84 ~ 16.L84）</label>
+                <select id="f-slot"></select>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="field">
+                <label for="f-author">作者昵称</label>
+                <input type="text" id="f-author" maxlength="24" placeholder="Z5 摄影师">
+              </div>
+              <div class="field">
+                <label for="f-license">分享许可协议</label>
+                <select id="f-license">
+                  <option value="MIT">MIT（允许自由商用与修改）</option>
+                  <option value="CC BY 4.0">CC BY 4.0（署名即可分享）</option>
+                  <option value="CC BY-SA 4.0">CC BY-SA 4.0（署名-相同方式共享）</option>
+                  <option value="CC BY-NC 4.0">CC BY-NC 4.0（署名-非商业）</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="f-desc">风格说明 / 推荐场景</label>
+              <textarea id="f-desc" rows="2" placeholder="描述色彩特点、推荐白平衡或拍摄题材..."></textarea>
+            </div>
+
+            <div class="field-error" id="conv-error"></div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button id="btn-convert-only" disabled>仅本地转换下载 .L84</button>
+              <button class="btn-primary" id="btn-convert-publish" disabled style="flex:1">转换并发布到社区（保留双文件）</button>
+            </div>
+
+            <div class="progress-wrap" id="conv-progress-wrap">
+              <div class="progress-bar"><div class="progress-fill" id="conv-progress-fill"></div></div>
+              <div class="progress-text" id="conv-progress-text">正在生成 4 MiB L84 与四档取景拟合参数...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 离线原型与正式上线架构对照 -->
+    <section id="view-arch" class="view-panel">
+      <div class="panel-card">
+        <h2>离线原型 ↔ 正式在线架构对照</h2>
+        <p class="panel-sub">当前页面所有核心逻辑（转换引擎、存储接口、社区状态）已按正式上线架构解耦，后续上线只需替换存储适配层即可。</p>
+        <div class="arch-grid">
+          <div class="arch-card">
+            <h3>1. L84 转换内核（已就绪）</h3>
+            <p><strong>当前</strong>：<code>js/z5-lut-engine.js</code> 直接抽离自你们仓库的 <code>Z5-LUT-Converter.html</code>。<br><br><strong>上线后</strong>：完全复用同一套 JS 逻辑（可套一层 Web Worker），<strong>零后端算力成本</strong>。</p>
+          </div>
+          <div class="arch-card">
+            <h3>2. 双文件存储（源文件 + L84）</h3>
+            <p><strong>当前</strong>：<code>LocalR2</code>（浏览器 IndexedDB）保存用户上传的 <code>.cube</code> 等源文件与 4 MiB <code>.L84</code>。<br><br><strong>上线后</strong>：替换为 <strong>Cloudflare R2</strong>（Presigned URL 直传，免下行流量费）。</p>
+          </div>
+          <div class="arch-card">
+            <h3>3. 社区元数据与排行</h3>
+            <p><strong>当前</strong>：<code>LocalDB</code>（localStorage）维护 LUT 列表、分类、点赞记录、下载计数和 16 槽位装卡篮。<br><br><strong>上线后</strong>：替换为 <strong>Supabase (PostgreSQL + Auth)</strong>，支持多用户登录与全局排行。</p>
+          </div>
+          <div class="arch-card">
+            <h3>4. Z5 16 槽位装卡篮</h3>
+            <p><strong>当前</strong>：纯浏览器端将所选预设按 <code>LUT/1.L84</code> ~ <code>16.L84</code> 打包成 ZIP。<br><br><strong>上线后</strong>：同样保持纯前端打包，服务器零压缩开销，解压直接拷入卡槽 1。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- LUT 详情与前后对比弹窗 -->
+  <div class="modal-backdrop" id="detail-modal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <h3 id="dm-title">风格名称</h3>
+          <small id="dm-en" style="color:var(--text-dim)"></small>
+        </div>
+        <button class="btn-ghost" id="dm-close">✕ 关闭</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <div class="compare-stage" id="compare-stage">
+            <canvas id="dm-before" width="960" height="640"></canvas>
+            <div class="compare-after-wrap" id="compare-after-wrap">
+              <canvas id="dm-after" width="960" height="640"></canvas>
+            </div>
+            <div class="compare-divider" id="compare-divider">
+              <div class="compare-handle">⇆</div>
+            </div>
+            <span class="compare-label left">原图</span>
+            <span class="compare-label right">LUT 效果</span>
+          </div>
+          <p id="dm-desc" style="color:var(--text-muted);font-size:13px;margin:12px 0 0"></p>
+        </div>
+
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <button class="like-btn" id="dm-like-btn">♥ <span id="dm-likes">0</span></button>
+            <button id="dm-basket-btn" style="flex:1">+ 加入 Z5 装卡篮</button>
+          </div>
+
+          <div class="detail-info-list">
+            <div class="detail-info-row"><span>所属分类</span><strong id="dm-cat">-</strong></div>
+            <div class="detail-info-row"><span>作者 / 来源</span><span id="dm-author">-</span></div>
+            <div class="detail-info-row"><span>开源许可</span><span id="dm-license">-</span></div>
+            <div class="detail-info-row"><span>源文件格式</span><span id="dm-src-fmt">-</span></div>
+            <div class="detail-info-row"><span>L84 体积</span><span id="dm-l84-size">4.06 MiB</span></div>
+            <div class="detail-info-row"><span>累计下载</span><span id="dm-downloads">0</span></div>
+            <div class="detail-info-row"><span>发布日期</span><span id="dm-date">-</span></div>
+          </div>
+
+          <div class="download-box">
+            <div class="slot-download-row">
+              <select id="dm-slot-select" title="选择 Z5 卡上槽位"></select>
+              <button class="btn-accent" id="dm-dl-l84">下载 .L84（机内直用）</button>
+            </div>
+            <button class="btn-primary" id="dm-dl-src">下载源文件（.cube 等）</button>
+          </div>
+
+          <div class="progress-wrap" id="dm-progress-wrap">
+            <div class="progress-bar"><div class="progress-fill" id="dm-progress-fill"></div></div>
+            <div class="progress-text" id="dm-progress-text">正在准备 L84 文件...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Z5 16 槽位装卡篮抽屉 -->
+  <div class="drawer-backdrop" id="basket-drawer">
+    <div class="drawer">
+      <div class="drawer-header">
+        <div>
+          <h3>Z5 SD 卡装卡篮（最多 16 槽）</h3>
+          <small style="color:var(--text-dim)">打包后解压至卡槽 1 根目录的 LUT 文件夹即可</small>
+        </div>
+        <button class="btn-ghost" id="close-basket">✕</button>
+      </div>
+      <div class="drawer-body" id="basket-list"></div>
+      <div class="drawer-footer">
+        <div class="field-error" id="basket-error" style="margin-bottom:8px"></div>
+        <div class="progress-wrap" id="basket-progress-wrap" style="margin:0 0 10px">
+          <div class="progress-bar"><div class="progress-fill" id="basket-progress-fill"></div></div>
+          <div class="progress-text" id="basket-progress-text">正在打包...</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button id="basket-clear">清空</button>
+          <button class="btn-accent" id="basket-export" style="flex:1" disabled>一键打包 LUT.zip</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="js/z5-lut-engine.js"></script>
+  <script src="js/sample-photos.js"></script>
+  <script src="js/seed-luts.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
