@@ -477,7 +477,7 @@
       }, true);
 
       fill.style.width = '90%';
-      txt.textContent = '正在执行 C140 / LV1 四档取景参数拟合...';
+      txt.textContent = '正在执行四档取景参数拟合...';
       await new Promise(r => setTimeout(r, 15));
       const bytes = window.buildC140(full);
       window.Z5_WRITE_NAME24(bytes, zh, en);
@@ -598,9 +598,9 @@
         });
         LocalDB.incrementDownload(lut.id);
       }
-      txt.textContent = '正在打包 Z5-C140-LUT.zip...';
+      txt.textContent = '正在打包 Z5-LUT.zip...';
       const zipBlob = lutEngine.zip(files, true);
-      triggerDownload(zipBlob, 'Z5-C140-LUT.zip');
+      triggerDownload(zipBlob, 'Z5-LUT.zip');
       toast(`已打包 ${files.length} 款预设，解压即可放入 Z5 卡槽 1`);
       renderGallery();
     } catch (e) {
