@@ -1741,3 +1741,29 @@ input:focus, select:focus, textarea:focus {
   .brand-mark-img { display: none; }
   .brand-text strong { font-size: 13px; }
 }
+
+/* Keep camera controls stationary while tapping near the edges. */
+.camera-toggle { gap: 4px; padding: 3px; }
+.camera-toggle button, .basket-control #open-basket {
+  min-height: 48px;
+  min-width: 52px;
+  font-size: 15px;
+  touch-action: manipulation;
+  transform: none;
+}
+.basket-control { gap: 4px; }
+@media (max-width: 640px) {
+  .topbar-inner { padding: 6px 10px; }
+  .basket-control { border: none; background: transparent; box-shadow: none; padding: 0; }
+  .basket-control #open-basket { font-size: 13px; padding: 5px; }
+  .camera-toggle { background: #d9edfc; }
+}
+@media (max-width: 385px) {
+  .brand-mark-img { display: none; }
+  .brand-text strong { font-size: 14px; }
+}
+@media (max-width: 340px) {
+  .camera-toggle button { min-width: 46px; }
+  .brand-text strong { font-size: 12px; }
+  .topbar-inner { padding-inline: 6px; }
+}
