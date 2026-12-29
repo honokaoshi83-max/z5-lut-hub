@@ -454,9 +454,9 @@
       el.classList.toggle('is-hidden', !showSlot);
     });
     const hints = {
-      local: '仅在浏览器本地生成 <code>.L84</code> 并下载，不上传到社区服务器。',
-      convert_publish: '转换为机内直出 <code>.L84</code>，同时保留源文件与 <code>.L84</code> 发布到社区并自动下载。',
-      publish_only: '跳过耗时转换，直接将源文件（<code>.cube</code> / <code>.3dl</code> / <code>.L84</code> 等）秒传发布到社区。'
+      local: '只把文件转成 Z5 能用的 .L84 下载到电脑，不会公开分享。',
+      convert_publish: '转成 .L84 下载给自己用，同时把源文件和 .L84 一起分享到社区。',
+      publish_only: '不用等转换，直接把你手里的 LUT 文件快速分享到社区。'
     };
     $('conv-mode-hint').innerHTML = hints[mode] || '';
     validateConverterForm();

@@ -81,7 +81,7 @@
       <div class="converter-layout">
         <div class="panel-card">
           <h2>1. 导入 LUT 并实时预览</h2>
-          <p class="panel-sub">基于 <code>Z5-LUT-Converter.html</code> 同款浏览器内核，全程本地运算，支持 <code>.cube</code>、<code>.3dl</code>、HaldCLUT PNG、<code>.WL3</code>。</p>
+          <p class="panel-sub">拖入或选择你的 LUT 文件，马上看调色效果，按住图片就能对比原图。</p>
 
           <div class="dropzone" id="conv-dropzone">
             <strong>拖入 LUT 文件到此处，或点击选择</strong>
@@ -95,7 +95,7 @@
           </div>
 
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-            <small id="conv-file-meta" style="color:var(--text-muted)">尚未导入文件（可从项目 <code>assets/cubes/</code> 目录拖入任意 .cube 测试）</small>
+            <small id="conv-file-meta" style="color:var(--text-muted)">还没有选择文件，也可以点右侧「载入示例」先体验一下</small>
             <div style="display:flex;gap:8px">
               <button class="btn-sm" id="conv-load-demo">载入示例 .cube</button>
               <button class="btn-sm" id="conv-change-sample">换样片</button>
@@ -104,8 +104,8 @@
         </div>
 
         <div class="panel-card">
-          <h2>2. 选择操作模式并填写信息</h2>
-          <p class="panel-sub" id="conv-mode-hint">转换生成机内直出 <code>.L84</code> 并同时保留源文件发布到社区。</p>
+          <h2>2. 选择方式并填写信息</h2>
+          <p class="panel-sub" id="conv-mode-hint">转成 .L84 下载给自己用，同时把源文件和 .L84 一起分享到社区。</p>
 
           <div class="mode-switch" id="conv-mode-switch" role="tablist" aria-label="转换与发布模式">
             <button type="button" class="mode-btn" data-mode="local">本地转换下载</button>
@@ -116,11 +116,11 @@
           <div class="form-grid">
             <div class="form-row-2">
               <div class="field">
-                <label for="f-zh">中文菜单名（Z5 屏幕显示，≤24字）</label>
+                <label for="f-zh">中文名称（相机菜单显示）</label>
                 <input type="text" id="f-zh" maxlength="24" placeholder="例如：复古富士胶片">
               </div>
               <div class="field">
-                <label for="f-en">英文菜单名（ASCII，≤24字符）</label>
+                <label for="f-en">英文名称（字母或数字）</label>
                 <input type="text" id="f-en" maxlength="24" placeholder="例如：FUJI RETRO">
               </div>
             </div>
@@ -264,10 +264,10 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="js/z5-lut-engine.js?v=20261229c"></script>
-  <script src="js/sample-photos.js?v=20261229c"></script>
-  <script src="js/seed-luts.js?v=20261229c"></script>
-  <script src="js/storage.js?v=20261229c"></script>
-  <script src="js/app.js?v=20261229c"></script>
+  <script src="js/z5-lut-engine.js?v=20261229d"></script>
+  <script src="js/sample-photos.js?v=20261229d"></script>
+  <script src="js/seed-luts.js?v=20261229d"></script>
+  <script src="js/storage.js?v=20261229d"></script>
+  <script src="js/app.js?v=20261229d"></script>
 </body>
 </html>
