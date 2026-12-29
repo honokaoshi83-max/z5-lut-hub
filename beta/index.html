@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <base href="/">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="preload" as="style" href="/beta/account.css">
+  <link rel="icon" href="data:,">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nikon LUT Hub · 账号独立预览版</title>
+  <link rel="stylesheet" href="css/style.css?v=20261229pack">
+  <link rel="stylesheet" href="/beta/account.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brand-home">
+        <img class="brand-mark-img" src="assets/img/brand-icon.jpg" alt="Nikon LUT Hub">
+        <div class="brand-text">
+          <strong>Nikon LUT Hub</strong>
+          <small>独立预览 · Z5 / Z30</small>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="主导航">
+        <button class="nav-tab active" data-view="gallery">社区发现</button>
+        <button class="nav-tab" data-view="publish">投稿</button>
+        <button class="nav-tab" data-view="converter">转换</button>
+        <button class="nav-tab" id="my-profile">登录 / 注册</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="offline-pill" title="仅保存在当前浏览器">
+          <span class="offline-dot"></span>预览版
+        </span>
+        <div class="basket-control">
+          <div role="group" aria-label="选择装卡机型" class="camera-toggle">
+            <button data-camera="Z5" aria-pressed="true">Z5</button>
+            <button data-camera="Z30" aria-pressed="false">Z30</button>
+          </div>
+          <button class="basket-btn" id="open-basket">
+            装卡篮 <span class="badge-count" id="basket-count">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. 社区发现首页 -->
+    <section id="view-gallery" class="view-panel active">
+      <section id="profile" hidden>
+ <button id="back" class="link">‹ 返回社区</button>
+ <div class="profile-cover">
+   <div id="avatar"></div>
+   <div class="identity"><small class="mark" id="badge"></small><h1 id="display"></h1><p id="intro"></p></div>
+   <div class="actions" id="owner"><button id="edit">编辑资料</button><button id="logout">退出登录</button></div>
+   <div class="numbers" id="numbers"></div>
+ </div>
+ <div class="works"><h2>发布的 LUT</h2><button class="btn-primary" id="new-post">＋ 投稿</button></div>
+</section>
+<div class="hero">
+        <div class="hero-left">
+          <div class="hero-kicker">✦ 独立预览 · Z5 / Z30</div>
+          <h1>Nikon <span>LUT</span> 社区</h1>
+          <p>账号测试版 · 点击作者名逛主页。测试投稿仅自己可见，请勿使用正式密码。</p>
+          <div class="hero-stats" aria-label="社区实时统计">
+            <div class="stat-cell">
+              <strong id="stat-total">0</strong>
+              <span>收录预设</span>
+            </div>
+            <div class="stat-cell">
+              <strong id="stat-downloads">0</strong>
+              <span>累计下载</span>
+            </div>
+            <div class="stat-cell">
+              <strong id="stat-likes">0</strong>
+              <span>社区点赞</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <button class="btn-primary" id="hero-publish">我要投稿</button>
+          <button id="hero-go-convert">转换预设</button>
+          <button id="global-sample-btn">更换预览样片</button>
+          <input type="file" id="global-sample-input" accept="image/jpeg,image/png,image/webp" hidden>
+        </div>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-strip-label">✦ 预览样片</span>
+        <div class="sample-pills" id="sample-switcher"></div>
+        <span class="sample-credit" id="sample-credit"></span>
+      </div>
+
+      <div class="toolbar">
+        <div class="category-bar" id="category-bar"></div>
+        <div class="toolbar-right">
+          <input type="search" id="search-input" class="search-input" placeholder="搜索风格名、英文名或作者...">
+          <div class="sort-group" id="sort-group">
+            <button class="sort-btn active" data-sort="downloads">下载最多</button>
+            <button class="sort-btn" data-sort="likes">点赞最多</button>
+            <button class="sort-btn" data-sort="newest">最新上传</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lut-grid" id="lut-grid"></div>
+    </section>
+
+    <!-- 2. 在线转换与投稿工作台 -->
+    <section id="view-converter" class="view-panel">
+      <div id="format-choice">
+        <h2>选择转换格式</h2>
+        <div class="mode-switch" role="group" aria-label="转换格式">
+          <button class="mode-btn active" data-format="l84" aria-pressed="true">Z5 · L84</button>
+          <button class="mode-btn" data-format="yf4" aria-pressed="false">Z30 · YF4</button>
+        </div>
+      </div>
+      <div id="cube-workspace" class="converter-layout">
+        <div class="panel-card">
+          <h2>1. 导入预设并预览</h2>
+          <p class="panel-sub">拖入或选择你的 LUT 文件，马上看调色效果，按住图片就能对比原图。</p>
+
+          <div class="dropzone" id="conv-dropzone">
+            <strong>拖入 LUT 文件到此处，或点击选择</strong>
+            <small id="accepted-types"></small>
+          </div>
+          <input type="file" id="conv-file-input" accept=".cube,.3dl,.png,.wl3,.wl3l,.l84" hidden>
+
+          <button id="sample-lut" data-field-group="community">试用示例 LUT · 暮色微光</button><div class="conv-preview-box">
+            <canvas id="conv-canvas" width="720" height="480"></canvas>
+            <span class="preview-hint" style="opacity:1">按住画面对比原图</span>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <small id="conv-file-meta" style="color:var(--text-muted)">尚未导入文件，请拖入或点击上方区域选择 LUT</small>
+            <div style="display:flex;gap:8px">
+              <button class="btn-sm" id="conv-change-sample">换样片</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2 id="workspace-title"></h2>
+          <p class="panel-sub" id="conv-mode-hint"></p>
+
+          <div class="form-grid">
+            <div class="form-row-2">
+              <div class="field">
+                <label for="f-zh">中文名称（相机菜单显示）</label>
+                <input type="text" id="f-zh" maxlength="24" placeholder="例如：复古富士胶片">
+              </div>
+              <div class="field">
+                <label for="f-en">英文名称（字母或数字）</label>
+                <input type="text" id="f-en" maxlength="24" placeholder="例如：FUJI RETRO">
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="field" data-field-group="community">
+                <label for="f-cat">首页分类</label>
+                <select id="f-cat">
+                  <option value="film">胶片模拟</option>
+                  <option value="cinema">电影感</option>
+                  <option value="japan">日系清新</option>
+                  <option value="portrait">人像肤色</option>
+                  <option value="landscape">风光色彩</option>
+                  <option value="mono">黑白质感</option>
+                </select>
+              </div>
+              <div class="field" data-field-group="slot">
+                <label for="f-slot">导出槽位编号（1.L84 ~ 16.L84）</label>
+                <select id="f-slot"></select>
+              </div>
+            </div>
+
+            <div class="form-row-2" data-field-group="community">
+              <div class="field">
+                <label>发布身份 · 当前用户名</label>
+                <strong id="byline"></strong>
+              </div>
+              <div class="field">
+                <label for="f-license">分享许可协议</label>
+                <select id="f-license">
+                  <option value="MIT">MIT（允许自由商用与修改）</option>
+                  <option value="CC BY 4.0">CC BY 4.0（署名即可分享）</option>
+                  <option value="CC BY-SA 4.0">CC BY-SA 4.0（署名-相同方式共享）</option>
+                  <option value="CC BY-NC 4.0">CC BY-NC 4.0（署名-非商业）</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field" data-field-group="community">
+              <label for="f-desc">风格说明 / 推荐场景</label>
+              <textarea id="f-desc" rows="2" placeholder="描述色彩特点、推荐白平衡或拍摄题材..."></textarea>
+            </div>
+
+            <div class="field-error" id="conv-error"></div>
+
+            <button class="btn-primary conv-submit-btn" id="btn-conv-submit" disabled>发布到社区</button>
+            <button id="publish-cancel" class="is-hidden">取消转换</button>
+
+            <div class="progress-wrap" id="conv-progress-wrap">
+              <div class="progress-bar"><div class="progress-fill" id="conv-progress-fill"></div></div>
+              <div class="progress-text" role="status" id="conv-progress-text">正在处理...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="view-z30" class="is-hidden">
+      <div class="converter-layout">
+        <div class="panel-card">
+          <h2>1. 导入 Z30 照片 LUT</h2>
+          <p class="panel-sub">转换在本机完成，源文件和成品都不会上传到社区。</p>
+          <button type="button" class="dropzone" id="z30-drop">
+            <strong id="z30-file-name">拖入 .cube 文件，或点击选择</strong>
+            <small>标准 3D LUT · 2–65 阶 · UTF-8 · 最大 32 MiB</small>
+          </button>
+          <input type="file" id="z30-file" accept=".cube" hidden>
+          <p class="panel-sub">仅支持 0–1 输入范围的照片 LUT。请使用原始 .cube 文件，无法直接导入 Z5 的 .L84 或云创色彩 .NP3。</p>
+          <div class="z30-guide">
+            <strong>装卡位置</strong>
+            <code id="z30-path"></code>
+            从 SD 卡根目录进入 Z30 文件夹，将下载的文件放入 LUT 子目录。请先备份同名文件。
+          </div>
+        </div>
+        <form class="panel-card form-grid" id="z30-form">
+          <h2>2. 设置机内名称与槽位</h2>
+          <div class="field">
+            <label for="z30-title">机内名称（1–32 个可打印 ASCII 字符）</label>
+            <input id="z30-title" type="text" placeholder="例如 Summer Film" autocomplete="off">
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="z30-slot">槽位</label>
+              <select id="z30-slot"></select>
+            </div>
+            <div class="field">
+              <label for="z30-quality">转换精度</label>
+              <select id="z30-quality">
+                <option value="normal">普通精度</option>
+                <option value="precise">高精度（更慢）</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn-primary" id="z30-run">转换并下载 YF4</button>
+          <button type="button" id="z30-cancel" hidden>取消转换</button>
+          <div role="status" id="z30-status"></div>
+          <p class="panel-sub">首次转换需加载约 16 MiB 的运行环境，计算可能需要几分钟。手机内存不足时请改用电脑。此适配尚未经过相机实测。</p>
+        </form>
+      </div>
+      </div>
+      <p class="z30-credit">© 2026 Wonder Lantern Z30 contributors · 非官方适配 · 本机处理</p>
+    </section>
+  <footer>独立预览版 · 数据仅在本机保存　<a class="link" href="/">返回正式首页</a></footer>
+  </main>
+
+  <!-- LUT 详情与前后对比弹窗 -->
+  <div class="modal-backdrop" id="detail-modal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <h3 id="dm-title">风格名称</h3>
+          <small id="dm-en" style="color:var(--text-dim)"></small>
+        </div>
+        <button class="btn-ghost" id="dm-close">✕ 关闭</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <div class="compare-stage" id="compare-stage">
+            <canvas id="dm-before" width="960" height="640"></canvas>
+            <div class="compare-after-wrap" id="compare-after-wrap">
+              <canvas id="dm-after" width="960" height="640"></canvas>
+            </div>
+            <div class="compare-divider" id="compare-divider">
+              <div class="compare-handle">⇆</div>
+            </div>
+            <span class="compare-label left">原图</span>
+            <span class="compare-label right">LUT 效果</span>
+          </div>
+          <p id="dm-desc" style="color:var(--text-muted);font-size:13px;margin:12px 0 0"></p>
+        </div>
+
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <button class="like-btn" id="dm-like-btn">♥ <span id="dm-likes">0</span></button>
+            <button id="dm-basket-btn" style="flex:1">+ 加入 Z5 装卡篮</button>
+          </div>
+
+          <div class="detail-info-list">
+            <div class="detail-info-row"><span>所属分类</span><strong id="dm-cat">-</strong></div>
+            <div class="detail-info-row"><span>作者 / 来源</span><button id="dm-author" class="link">-</button></div>
+            <div class="detail-info-row"><span>开源许可</span><span id="dm-license">-</span></div>
+            <div class="detail-info-row"><span>源文件格式</span><span id="dm-src-fmt">-</span></div>
+            <div class="detail-info-row"><span>YF4 体积</span><span>16.5 MiB</span></div>
+            <div class="detail-info-row"><span>L84 体积</span><span id="dm-l84-size">4.06 MiB</span></div>
+            <div class="detail-info-row"><span>累计下载</span><span id="dm-downloads">0</span></div>
+            <div class="detail-info-row"><span>发布日期</span><span id="dm-date">-</span></div>
+          </div>
+
+          <div class="download-box">
+            <div class="slot-download-row">
+              <label for="dm-slot-select" id="slot-label">Z5 槽位</label>
+              <select id="dm-slot-select" aria-labelledby="slot-label"></select>
+            </div>
+            <button id="dm-dl-src">下载 CUBE 源文件</button>
+            <button class="btn-accent" id="dm-dl-l84">下载 L84 · Z5</button>
+            <button class="btn-primary" id="dm-dl-yf4">下载 YF4 · Z30</button>
+          </div>
+
+          <div class="progress-wrap" id="dm-progress-wrap">
+            <div class="progress-bar"><div class="progress-fill" id="dm-progress-fill"></div></div>
+            <div class="progress-text" id="dm-progress-text">正在准备 L84 文件...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 16 槽位装卡篮抽屉 -->
+  <div class="drawer-backdrop" id="basket-drawer">
+    <div class="drawer">
+      <div class="drawer-header">
+        <div>
+          <h3 id="basket-title">装卡篮（最多 16 槽）</h3>
+          <small id="basket-guide" style="color:var(--text-muted)">解压至 SD 卡根目录</small>
+        </div>
+        <button class="btn-ghost" id="close-basket">✕</button>
+      </div>
+      <div class="drawer-body" id="basket-list"></div>
+      <div class="drawer-footer">
+        <div class="field-error" id="basket-error" style="margin-bottom:8px"></div>
+        <div class="progress-wrap" id="basket-progress-wrap" style="margin:0 0 10px">
+          <div class="progress-bar"><div class="progress-fill" id="basket-progress-fill"></div></div>
+          <div class="progress-text" id="basket-progress-text">正在打包...</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button id="basket-clear">清空</button>
+          <button class="btn-accent" id="basket-export" style="flex:1" disabled>一键打包 LUT.zip</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<dialog id="account-dialog">
+ <button id="dismiss" aria-label="关闭">×</button>
+ <small class="mark">NIKON LUT HUB　/　独立预览</small>
+ <h2 id="auth-heading">欢迎回来</h2>
+ <form id="auth-form" class="form-grid">
+   <label id="user-field">用户名 · 公开显示<input id="username" maxlength="18" placeholder="例如 小满摄影"></label>
+   <label id="login-field">登录账号 · 仅自己可见<input id="login-id" autocomplete="username" maxlength="24" placeholder="4–24 位字母、数字或下划线"></label>
+   <label id="password-field">密码<input id="pass" type="password" autocomplete="current-password" maxlength="128" placeholder="至少 8 个字符"></label>
+   <label id="bio-field">个人简介（选填）<textarea id="bio" maxlength="90" rows="2" placeholder="你喜欢拍什么？"></textarea></label>
+   <div id="auth-error" class="field-error" role="alert"></div>
+   <button id="confirm" class="btn-primary">登录</button>
+ </form>
+ <button id="toggle-auth" class="link">还没有账号？注册</button>
+ <p class="local-tip">测试账号和投稿只保存在本机，不会发布到社区。请使用测试密码，清除浏览器数据会删除本地账号和作品。</p>
+</dialog>
+  <div class="toast" id="toast"></div>
+
+  <script src="js/z5-lut-engine.js?v=20261229d"></script>
+  <script src="js/sample-photos.js?v=20261229d"></script>
+  <script src="js/seed-luts.js?v=20261229d"></script>
+  <script src="js/z30-presets.js"></script>
+  <script src="js/catalog.js?v=20261229pack"></script>
+  <script src="/beta/account.js"></script>
+  <script src="/beta/storage.js?v=20261229pack"></script>
+  <script src="/beta/app.js?v=20261229pack"></script>
+  <script src="js/z30-converter.js?v=20261229pack"></script>
+</body>
+</html>

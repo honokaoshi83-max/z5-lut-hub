@@ -1,0 +1,38 @@
+[hidden],dialog:not([open]){display:none!important}
+#account-dialog{margin:auto;width:min(422px,calc(100% - 26px));padding:27px;color:#14354d;background:linear-gradient(155deg,#effaff,white 50%);border:2px solid white;border-radius:24px;box-shadow:0 20px 65px #00385840}
+dialog::backdrop{background:#10344d70;backdrop-filter:blur(6px)}
+#dismiss{position:absolute;right:12px;top:12px;font-size:24px;width:42px;height:42px}
+.mark{font-weight:700;color:#0878a8;letter-spacing:1.5px}
+#auth-heading{margin:8px 0 20px}
+#auth-form{display:grid;grid-template-columns:1fr;gap:13px}
+#auth-form label{font-size:14px;font-weight:600}
+#auth-form :is(input,textarea){display:block;width:100%;padding:12px;border-radius:13px;background:white;border:1px solid #bdddeb;margin-top:6px;font:400 16px inherit}
+#auth-error{color:#b32550}
+#auth-error:empty{display:none}
+.link,#sample-lut,#byline{color:#0679aa;font-weight:600}
+.link:hover{text-decoration:underline}
+#toggle-auth,#back,#sample-lut{min-height:44px}
+#toggle-auth{display:block;margin:4px auto}
+.local-tip,footer{color:#577388;font-size:12px;line-height:1.65}
+footer{text-align:center;padding:24px}
+.profile-cover{background:linear-gradient(105deg,#fff,#f5fcffde 70%,#dcf6ff94),url('../assets/img/hero-sky.jpg') center/cover;border:2px solid white;border-radius:24px;padding:24px;display:flex;align-items:center;flex-wrap:wrap;gap:16px;box-shadow:0 8px 28px #14475c12}
+#avatar{display:grid;place-items:center;width:70px;height:70px;border:3px solid white;box-shadow:0 5px 12px #156e921f;border-radius:50%;font-size:32px;font-weight:700;background:linear-gradient(145deg,#74defe,#0088cc);color:white}
+.identity{flex:1;min-width:140px;overflow-wrap:anywhere}
+#display{font-size:24px;margin:4px 0}
+#intro{font-size:14px;color:#456378}
+.actions,.numbers,.works{display:flex;align-items:center;gap:10px}
+.actions button{padding:11px 18px;background:white;border-radius:24px;border:1px solid #bbe1f0;color:#216487}
+.numbers{width:100%;background:#ffffffcc;border-radius:16px;padding:12px 0}
+.numbers div{text-align:center;flex:1;color:#526f80;font-size:13px}
+.numbers div+div{border-left:1px solid #ceebf7}
+.numbers b{display:block;font-size:21px;color:#0084bc}
+.works{justify-content:space-between;margin:20px 0}
+.works h2{font-size:20px}
+#new-post{width:auto;padding:11px 24px}
+.author-link{max-width:100%;overflow-wrap:anywhere;text-align:left}
+@media(max-width:1250px){.offline-pill{display:none}}
+@media(max-width:950px){.nav-tabs{order:3;display:grid;grid-template-columns:1.2fr .75fr .75fr 1.25fr;width:100%}.nav-tabs .nav-tab{padding:10px 2px;white-space:nowrap;font-size:13px}.profile-cover{padding:17px;gap:12px}.actions{width:100%}.actions button{flex:1}}
+@media(max-width:950px){.topbar-inner{height:auto;flex-wrap:wrap;padding-block:9px}.topbar-actions{margin-left:auto}}
+#auth-form :is(input,textarea){font-family:inherit;font-size:16px;font-weight:400}
+#auth-form :is(input,textarea):focus{outline:2px solid #27aee3;outline-offset:1px}
+#profile .identity p{white-space:pre-line}
