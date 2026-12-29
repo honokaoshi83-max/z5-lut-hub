@@ -825,13 +825,6 @@
       if (e.target.files[0]) loadConverterFile(e.target.files[0]);
       e.target.value = '';
     };
-    $('conv-load-demo').onclick = () => {
-      const seed = LocalDB.getAllLuts()[0];
-      if (!seed) return;
-      const cubeText = window.Z5_TABLE_TO_CUBE(LocalDB.getTable(seed), 'Demo Cinematic');
-      const demoFile = new File([cubeText], 'demo-cinematic.cube', { type: 'text/plain' });
-      loadConverterFile(demoFile);
-    };
     document.querySelectorAll('#conv-mode-switch .mode-btn').forEach(btn => {
       btn.onclick = () => setConvMode(btn.dataset.mode);
     });
