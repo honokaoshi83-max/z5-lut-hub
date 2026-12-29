@@ -59,7 +59,9 @@
       userLuts: [],
       statsPatch: {},
       likedIds: [],
-      basket: [],
+      basket: [], // Preserve the original Z5 basket.
+      z30Basket: [],
+      basketCamera: 'Z5',
       authorName: 'Nikon 摄影师'
     };
   }
@@ -99,6 +101,7 @@
   let cloudOnline = false;
   let cloudData = { userLuts: [], statsPatch: {}, likedIds: [] };
 
+  const basketKey = state => state.basketCamera === 'Z30' ? 'z30Basket' : 'basket';
   const LocalDB = {
     isCloudOnline: () => cloudOnline,
     getState: loadState,
@@ -138,6 +141,9 @@
       const seeds = (root.Z5_SEED_LUTS || []).map(item => {
         const patch = (state.statsPatch && state.statsPatch[item.id]) || { likesDelta: 0, downloadsDelta: 0 };
         return Object.assign({}, item, {
+          sourceUrl: 'assets/cubes/' + encodeURIComponent(item.sourceName),
+          yf4Url: '/api/files/catalog-v1%2F' + item.id + '.YF4',
+          yf4Digest: window.NikonCatalog[item.id],
           likes: Math.max(0, item.likes + (patch.likesDelta || 0)),
           downloads: Math.max(0, item.downloads + (patch.downloadsDelta || 0)),
           liked: (state.likedIds || []).includes(item.id)
@@ -232,7 +238,7 @@
       saveState(state);
     },
 
-    async publishLut({ zh, en, category, desc, license, author, sourceExt, sourceName, sourceBlob, l84Blob, table }) {
+    async publishLut({ zh, en, category, desc, license, author, sourceExt, sourceName, sourceBlob, l84Blob, yf4Blob, table }) {
       const tableB64 = uint16TableToBase64(table);
 
       if (cloudOnline) {
@@ -242,7 +248,8 @@
           clientId: getClientId()
         }));
         form.append('sourceFile', sourceBlob, sourceName);
-        if (l84Blob) form.append('l84File', l84Blob, 'converted.L84');
+        form.append('l84File', l84Blob, 'converted.L84');
+        form.append('yf4File', yf4Blob, 'converted.YF4');
 
         const res = await fetch('/api/luts', { method: 'POST', body: form });
         const data = await res.json();
@@ -259,7 +266,11 @@
 
       const id = 'user_' + Date.now();
       const srcKey = id + '_src';
-      const l84Key = l84Blob ? (id + '_l84') : '';
+      const l84Key = id + '_l84';
+      const yf4Key = id + '_yf4';
+      const yf4Digest = [...new Uint8Array(await yf4Blob.slice(16, 48).arrayBuffer())]
+        .map(b => b.toString(16).padStart(2, '0')).join('');
+      await LocalR2.put(yf4Key, yf4Blob);
       await LocalR2.put(srcKey, sourceBlob);
       if (l84Blob) await LocalR2.put(l84Key, l84Blob);
 
@@ -268,13 +279,13 @@
         zh,
         en,
         category,
-        desc: desc || '社区用户上传的 Z5 自定义 LUT',
+        desc: desc || '社区用户分享的预设',
         license: license || 'CC BY 4.0',
         author: author || loadState().authorName || 'Nikon 摄影师',
         sourceExt: sourceExt.toUpperCase(),
         sourceName,
         sourceKey: srcKey,
-        l84Key: l84Key,
+        l84Key, yf4Key, yf4Digest,
         l84Size: l84Blob ? l84Blob.size : 0,
         sourceSize: sourceBlob.size,
         likes: 1,
@@ -293,25 +304,38 @@
       return record;
     },
 
-    getBasket() {
-      return loadState().basket;
+    getCamera() {
+      return loadState().basketCamera === 'Z30' ? 'Z30' : 'Z5';
     },
 
-    addToBasket(lutId) {
+    selectCamera(camera) {
       const state = loadState();
-      if (state.basket.some(x => x.lutId === lutId)) return { ok: false, reason: '已在装卡篮中' };
-      if (state.basket.length >= 16) return { ok: false, reason: 'Z5 最多支持 16 个 LUT 槽位' };
-      const used = new Set(state.basket.map(x => x.slot));
-      let nextSlot = 1;
-      while (used.has(nextSlot) && nextSlot <= 16) nextSlot++;
-      state.basket.push({ lutId, slot: nextSlot });
+      state.basketCamera = camera === 'Z30' ? 'Z30' : 'Z5';
       saveState(state);
-      return { ok: true, slot: nextSlot };
+    },
+
+    getBasket() {
+      const state = loadState();
+      return state[basketKey(state)];
+    },
+
+    addToBasket(lutId, preferred) {
+      const state = loadState();
+      const basket = state[basketKey(state)];
+      if (basket.some(x => x.lutId === lutId)) return { ok: false, reason: '已在装卡篮中' };
+      if (basket.length >= 16) return { ok: false, reason: '每台相机最多支持 16 个槽位' };
+      const used = new Set(basket.map(x => x.slot));
+      if (preferred && used.has(preferred)) return { ok: false, reason: '该槽位已使用，请换一个编号。' };
+      let slot = preferred || 1;
+      while (used.has(slot)) slot++;
+      basket.push({ lutId, slot });
+      saveState(state);
+      return { ok: true, slot };
     },
 
     updateBasketSlot(lutId, slot) {
       const state = loadState();
-      const item = state.basket.find(x => x.lutId === lutId);
+      const item = state[basketKey(state)].find(x => x.lutId === lutId);
       if (item) {
         item.slot = Math.max(1, Math.min(16, Number(slot) || 1));
         saveState(state);
@@ -320,13 +344,13 @@
 
     removeFromBasket(lutId) {
       const state = loadState();
-      state.basket = state.basket.filter(x => x.lutId !== lutId);
+      state[basketKey(state)] = state[basketKey(state)].filter(x => x.lutId !== lutId);
       saveState(state);
     },
 
     clearBasket() {
       const state = loadState();
-      state.basket = [];
+      state[basketKey(state)] = [];
       saveState(state);
     }
   };

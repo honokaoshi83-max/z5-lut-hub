@@ -31,12 +31,29 @@
     thumbPixels: null,      // 72x36 RGBA Uint8ClampedArray (Z5 camera menu thumbnail)
     activeDetailId: null,
     comparePos: 0.5,
-    convMode: 'convert_publish', // 'local' | 'convert_publish' | 'publish_only'
+    convMode: 'local',
+    format: 'l84',
+    loadVersion: 0,
     convItem: null,         // { file, ext, parsed, table, grid }
     busy: false
   };
 
   const $ = id => document.getElementById(id);
+
+  const slotName = (number, camera = LocalDB.getCamera()) => camera === 'Z30'
+    ? 'LUT' + String(number).padStart(2, '0') + '.YF4' : number + '.L84';
+
+  async function readYF4(item) {
+    let blob;
+    if (item.yf4Key) blob = await LocalR2.get(item.yf4Key);
+    else if (item.yf4Url) {
+      const response = await fetch(item.yf4Url);
+      if (response.ok) blob = await response.blob();
+    }
+    if (blob?.size !== 17306112 || await blob.slice(0, 4).text() !== 'ZYF4')
+      throw new Error('YF4 文件读取失败，请稍后重试。');
+    return blob;
+  }
 
   function toast(msg) {
     const el = $('toast');
@@ -161,11 +178,42 @@
 
   /* ---------- Navigation ---------- */
   function switchView(view) {
+    if (state.converting && view !== state.view) return toast('请等待当前任务完成，或先取消转换。');
     state.view = view;
     document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.view === view));
-    document.querySelectorAll('.view-panel').forEach(p => p.classList.toggle('active', p.id === 'view-' + view));
-    if (view === 'gallery') renderGallery();
-    if (view === 'converter') renderConverterPreview();
+    $('view-gallery').classList.toggle('active', view === 'gallery');
+    $('view-converter').classList.toggle('active', view !== 'gallery');
+    if (view === 'gallery') return renderGallery();
+    const publish = view === 'publish';
+    const yf4 = !publish && state.format === 'yf4';
+    $('format-choice').classList.toggle('is-hidden', publish);
+    $('cube-workspace').classList.toggle('is-hidden', yf4);
+    $('view-z30').classList.toggle('is-hidden', !yf4);
+    document.querySelectorAll('[data-format]').forEach(b => {
+      b.classList.toggle('active', b.dataset.format === state.format);
+      b.setAttribute('aria-pressed', String(b.dataset.format === state.format));
+    });
+    const mode = publish ? 'publish' : 'local';
+    if (mode !== state.convMode) {
+      // A private conversion must never silently become a submission.
+      state.loadVersion++;
+      state.convItem = null;
+      $('conv-file-meta').textContent = '请选择文件';
+      $('f-zh').value = $('f-en').value = '';
+      $('conv-progress-wrap').classList.remove('show');
+    }
+    state.convMode = mode;
+    document.querySelectorAll('[data-field-group]').forEach(el => {
+      el.classList.toggle('is-hidden', (el.dataset.fieldGroup === 'community') !== publish);
+    });
+    $('conv-file-input').accept = publish ? '.cube' : '.cube,.3dl,.png,.wl3,.wl3l,.l84';
+    $('accepted-types').textContent = publish ? '标准 3D .cube 文件 · 2–65 阶 · 最大 32 MiB' : '支持 .cube / .3dl / HaldCLUT PNG / .WL3 / .L84';
+    $('workspace-title').textContent = publish ? '2. 填写投稿信息' : '2. 设置 Z5 名称和槽位';
+    $('conv-mode-hint').textContent = publish
+      ? '投稿后，大家可以下载原始 CUBE、Z5 的 L84 和 Z30 的 YF4。生成两种相机文件可能需要几分钟，请确认你有权分享。'
+      : '仅在本机转换，不会上传。下载后放入 SD 卡的 /LUT/ 文件夹。';
+    renderConverterPreview();
+    validateConverterForm();
   }
 
   /* ---------- Gallery Rendering ---------- */
@@ -203,7 +251,7 @@
     }
     if (state.sort === 'downloads') list.sort((a, b) => b.downloads - a.downloads);
     else if (state.sort === 'likes') list.sort((a, b) => b.likes - a.likes);
-    else list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '') || (b.isUserUpload ? 1 : -1));
+    else list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '') || Number(b.isUserUpload) - Number(a.isUserUpload));
     return list;
   }
 
@@ -219,10 +267,15 @@
     updateHeroStats();
     const grid = $('lut-grid');
     const list = getFilteredLuts();
+    const camera = LocalDB.getCamera();
+    document.querySelectorAll('[data-camera]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.camera === camera));
+    });
+    $('open-basket').setAttribute('aria-label', '打开 ' + camera + ' 装卡篮');
     const basketIds = new Set(LocalDB.getBasket().map(x => x.lutId));
 
     if (!list.length) {
-      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">没有找到匹配的 LUT 预设，试试切换分类或前往「在线转换 & 投稿」上传你的第一个预设。</div>`;
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">没有找到匹配的 LUT 预设，试试切换分类或前往「投稿」上传你的第一个预设。</div>`;
       return;
     }
 
@@ -237,6 +290,7 @@
           <div class="preview-badges">
             <span class="cat-tag">${CAT_LABEL[item.category] || '自定义'}</span>
             <div class="format-tags">
+              <span class="fmt-tag fmt-yf4">YF4</span>
               <span class="fmt-tag fmt-l84">L84</span>
               <span class="fmt-tag fmt-src">${item.sourceExt || 'CUBE'}</span>
             </div>
@@ -258,7 +312,7 @@
           <div class="card-actions">
             <button class="like-btn ${item.liked ? 'liked' : ''}">♥ ${item.likes}</button>
             <div class="spacer"></div>
-            <button class="btn-sm basket-toggle">${inBasket ? '✓ 已在篮中' : '+ 装卡篮'}</button>
+            <button class="btn-sm basket-toggle">${inBasket ? '✓ ' + camera + ' 已选' : '+ ' + camera + ' 装卡篮'}</button>
             <button class="btn-sm btn-primary open-detail">详情 / 下载</button>
           </div>
         </div>
@@ -309,7 +363,7 @@
           toast(`已从装卡篮移除「${item.zh}」`);
         } else {
           const res = LocalDB.addToBasket(item.id);
-          toast(res.ok ? `已加入装卡篮（默认 ${res.slot}.L84）` : res.reason);
+          toast(res.ok ? `已加入装卡篮（默认 ${slotName(res.slot)}）` : res.reason);
         }
         renderGallery();
       };
@@ -340,7 +394,29 @@
     $('dm-date').textContent = item.createdAt || '-';
     $('dm-likes').textContent = item.likes;
     $('dm-like-btn').classList.toggle('liked', !!item.liked);
-    $('dm-slot-select').value = String(item.builtinSlot || 1);
+    const select = $('dm-slot-select');
+    select.replaceChildren();
+    const basket = LocalDB.getBasket();
+    const selected = basket.find(x => x.lutId === id);
+    const preferred = item.builtinSlot || 1;
+    let available;
+    for (let i = 1; i <= 16; i++) {
+      const used = basket.some(x => x.slot === i && x.lutId !== id);
+      if (!used && !available) available = i;
+      select.add(new Option(slotName(i) + (used ? ' · 已用' : ''), String(i)));
+    }
+    select.value = String(selected?.slot || (basket.some(x => x.slot === preferred) ? available : preferred) || 1);
+    select.onchange = () => {
+      const current = LocalDB.getBasket().find(x => x.lutId === id);
+      if (!current) return;
+      const next = Number(select.value);
+      if (basket.some(x => x.slot === next && x.lutId !== id)) {
+        select.value = String(current.slot);
+        return toast('这个槽位已被占用，请选择其他编号。');
+      }
+      LocalDB.updateBasketSlot(id, next);
+    };
+    $('slot-label').textContent = LocalDB.getCamera() + ' 槽位';
     $('dm-progress-wrap').classList.remove('show');
     updateDetailBasketButton(id);
     renderDetailCompare();
@@ -349,7 +425,8 @@
 
   function updateDetailBasketButton(id) {
     const inBasket = LocalDB.getBasket().some(x => x.lutId === id);
-    $('dm-basket-btn').textContent = inBasket ? '✓ 已在 Z5 装卡篮（点击移除）' : '+ 加入 Z5 装卡篮';
+    const camera = LocalDB.getCamera();
+    $('dm-basket-btn').textContent = inBasket ? '✓ 已在 ' + camera + ' 装卡篮（移除）' : '+ 加入 ' + camera + ' 装卡篮';
   }
 
   function renderDetailCompare() {
@@ -428,8 +505,18 @@
   }
 
   async function loadConverterFile(file) {
+    if (state.converting) return;
+    const version = ++state.loadVersion;
+    state.convItem = null;
+    $('conv-progress-wrap').classList.remove('show');
+    $('conv-file-meta').textContent = '正在读取…';
+    validateConverterForm();
+    renderConverterPreview();
     try {
+      if (state.convMode === 'publish' && (!/\.cube$/i.test(file.name) || !file.size || file.size > 32 * 1024 ** 2))
+        throw new Error('投稿需要原始 3D .cube 文件（最大 32 MiB）。');
       const { ext, parsed } = await readLutFile(file);
+      if (version !== state.loadVersion) return;
       const duplicateOf = findDuplicateLut(parsed.table);
       state.convItem = { file, ext, parsed, table: parsed.table, grid: parsed.grid, duplicateOf };
       const stem = parsed.title || file.name.replace(/\.[^.]+$/, '');
@@ -444,6 +531,8 @@
         toast('LUT 解析成功，已生成实时预览');
       }
     } catch (e) {
+      if (version !== state.loadVersion) return;
+      $('conv-file-meta').textContent = '请选择文件';
       $('conv-error').textContent = e.message;
       toast(e.message);
     }
@@ -466,28 +555,6 @@
     canvas.onpointerup = canvas.onpointerleave = canvas.onpointercancel = () => ctx.putImageData(gradedImg, 0, 0);
   }
 
-  function setConvMode(mode) {
-    state.convMode = mode;
-    document.querySelectorAll('#conv-mode-switch .mode-btn').forEach(b => {
-      b.classList.toggle('active', b.dataset.mode === mode);
-    });
-    const showCommunity = mode !== 'local';
-    const showSlot = mode !== 'publish_only';
-    document.querySelectorAll('[data-field-group="community"]').forEach(el => {
-      el.classList.toggle('is-hidden', !showCommunity);
-    });
-    document.querySelectorAll('[data-field-group="slot"]').forEach(el => {
-      el.classList.toggle('is-hidden', !showSlot);
-    });
-    const hints = {
-      local: '只把文件转成 Z5 能用的 .L84 下载到电脑，不会公开分享。',
-      convert_publish: '转成 .L84 下载给自己用，同时把源文件和 .L84 一起分享到社区。',
-      publish_only: '不用等转换，直接把你手里的 LUT 文件快速分享到社区。'
-    };
-    $('conv-mode-hint').innerHTML = hints[mode] || '';
-    validateConverterForm();
-  }
-
   function validateConverterForm() {
     const hasFile = !!state.convItem;
     const zh = $('f-zh').value.trim();
@@ -497,7 +564,7 @@
     if (hasFile) {
       const dup = state.convItem.duplicateOf;
       if (dup && state.convMode !== 'local') {
-        err = `检测到重复 LUT：与社区已有的「${dup.zh || dup.en}」色彩一致，请勿重复发布（可切换为「本地转换下载」自己使用）`;
+        err = `检测到重复 LUT：与社区已有的「${dup.zh || dup.en}」色彩一致，请勿重复发布（可前往「转换」自行下载）`;
       } else {
         err = lutEngine.checkZh(zh) || lutEngine.checkEn(en) || (!zh && !en ? '请至少填写中文名或英文名' : '');
       }
@@ -505,16 +572,21 @@
     $('conv-error').textContent = err;
     const btn = $('btn-conv-submit');
     if (state.convMode === 'local') btn.textContent = `本地转换并下载 ${slot}.L84`;
-    else if (state.convMode === 'convert_publish') btn.textContent = `转换并发布到社区（同时下载 ${slot}.L84）`;
-    else btn.textContent = '单纯发布到社区（秒传，不转换）';
-    btn.disabled = !(hasFile && !err && !state.busy);
+    else btn.textContent = '生成两种格式并投稿';
+    btn.disabled = !(hasFile && !err && !state.converting);
   }
 
   async function runConversion() {
-    if (!state.convItem || state.busy) return;
-    state.busy = true;
+    if (!state.convItem || state.converting || $('btn-conv-submit').disabled) return;
+    state.converting = true;
+    const publish = state.convMode === 'publish';
+    const controls = document.querySelectorAll('#cube-workspace input, #cube-workspace select, #cube-workspace textarea, [data-format]');
+    controls.forEach(el => el.disabled = true);
     validateConverterForm();
-    const mode = state.convMode;
+    const cancel = $('publish-cancel');
+    const controller = new AbortController();
+    cancel.onclick = () => controller.abort();
+    let failure = '';
     const wrap = $('conv-progress-wrap');
     const fill = $('conv-progress-fill');
     const txt = $('conv-progress-text');
@@ -527,38 +599,47 @@
       const slot = Number($('f-slot').value) || 1;
       let l84Blob = null;
 
-      if (mode !== 'publish_only') {
-        if (state.convItem.ext === 'l84') {
-          l84Blob = state.convItem.file;
-          fill.style.width = '85%';
-        } else {
-          const it = { table: state.convItem.table, grid: state.convItem.grid, slot };
-          txt.textContent = '正在生成文件头与 72×36 机内缩略图...';
-          const head = await lutEngine.buildFile(it.table, zh, en, state.thumbPixels);
-          const full = await lutEngine.build64(it, head, f => {
-            fill.style.width = Math.round(10 + f * 72) + '%';
-            txt.textContent = `正在构建 L84 色彩查表 (${Math.round(f * 100)}%)...`;
-          }, true);
-
-          fill.style.width = '88%';
-          txt.textContent = '正在执行四档取景参数拟合...';
-          await new Promise(r => setTimeout(r, 15));
-          const bytes = window.buildC140(full);
-          window.Z5_WRITE_NAME24(bytes, zh, en);
-          l84Blob = new Blob([bytes]);
-        }
+      let yf4Blob;
+      if (publish) {
+        if (!LocalDB.isCloudOnline() && !['localhost', '127.0.0.1'].includes(location.hostname))
+          throw new Error('社区暂未连接，请刷新后重试。');
+        cancel.classList.remove('is-hidden');
+        yf4Blob = await window.buildYF4(state.convItem.file, en, false, message => {
+          txt.textContent = '1/3 · Z30 · ' + message;
+        }, controller.signal);
+        cancel.classList.add('is-hidden');
+        const digest = [...new Uint8Array(await yf4Blob.slice(16, 48).arrayBuffer())]
+          .map(b => b.toString(16).padStart(2, '0')).join('');
+        const match = LocalDB.getAllLuts().find(x => x.yf4Digest === digest);
+        if (match) throw new Error('YF4 成片色彩与「' + match.zh + '」相同，请勿重复投稿。');
       }
+      if (state.convItem.ext === 'l84') {
+        l84Blob = state.convItem.file;
+        fill.style.width = '85%';
+      } else {
+        const it = { table: state.convItem.table, grid: state.convItem.grid, slot };
+        txt.textContent = (publish ? '2/3 · Z5 · ' : '') + '正在生成机内缩略图…';
+        const head = await lutEngine.buildFile(it.table, zh, en, state.thumbPixels);
+        const full = await lutEngine.build64(it, head, f => {
+          fill.style.width = Math.round(10 + f * 72) + '%';
+          txt.textContent = (publish ? '2/3 · Z5 · ' : '') + `正在构建 L84 色彩查表 (${Math.round(f * 100)}%)...`;
+        }, true);
 
-      if (mode === 'local') {
+        fill.style.width = '88%';
+        txt.textContent = '正在执行四档取景参数拟合...';
+        await new Promise(r => setTimeout(r, 15));
+        const bytes = window.buildC140(full);
+        window.Z5_WRITE_NAME24(bytes, zh, en);
+        l84Blob = new Blob([bytes]);
+      }
+      if (!publish) {
         fill.style.width = '100%';
         triggerDownload(l84Blob, `${slot}.L84`);
         toast(`已生成并下载 ${slot}.L84 (${formatSize(l84Blob.size)})`);
         txt.textContent = '本地转换完成！';
       } else {
         fill.style.width = '94%';
-        txt.textContent = mode === 'publish_only'
-          ? '正在直接上传源文件并发布到社区...'
-          : '正在上传源文件与 .L84 到云端并发布到社区...';
+        txt.textContent = '3/3 · 正在上传 CUBE、L84 和 YF4…';
         await LocalDB.publishLut({
           zh,
           en,
@@ -569,16 +650,15 @@
           sourceExt: state.convItem.ext,
           sourceName: state.convItem.file.name,
           sourceBlob: state.convItem.file,
-          l84Blob,
+          l84Blob, yf4Blob,
           table: state.convItem.table
         });
         fill.style.width = '100%';
-        if (mode === 'convert_publish' && l84Blob) {
-          triggerDownload(l84Blob, `${slot}.L84`);
-          toast(`「${zh}」已发布到社区（双文件已保留），并同步下载 ${slot}.L84`);
-        } else {
-          toast(`「${zh}」已直接发布到社区`);
-        }
+        toast(LocalDB.isCloudOnline() ? '已发布，三种文件都可以下载了。' : '已保存到本地测试社区。');
+        state.converting = false;
+        state.convItem = null;
+        $('conv-file-meta').textContent = '请选择文件';
+        $('search-input').value = state.query = '';
         state.category = 'all';
         state.sort = 'newest';
         document.querySelectorAll('.sort-btn').forEach(b => b.classList.toggle('active', b.dataset.sort === 'newest'));
@@ -587,24 +667,33 @@
         txt.textContent = '发布完成！';
       }
     } catch (e) {
-      $('conv-error').textContent = e.message;
-      toast('操作失败：' + e.message);
+      failure = e.message;
+      toast(failure);
+      wrap.classList.remove('show');
     } finally {
-      state.busy = false;
+      state.converting = false;
+      cancel.classList.add('is-hidden');
+      controls.forEach(el => el.disabled = false);
       validateConverterForm();
+      if (failure) $('conv-error').textContent = failure;
     }
   }
 
-  /* ---------- 16-Slot Z5 Card Basket Drawer ---------- */
+  /* ---------- 16-Slot Camera Card Basket Drawer ---------- */
   function renderBasket() {
     const basket = LocalDB.getBasket();
     $('basket-count').textContent = basket.length;
+    const camera = LocalDB.getCamera();
+    $('basket-title').textContent = camera + ' 装卡篮 · ' + basket.length + '/16';
+    $('basket-guide').textContent = '解压至 SD 卡根目录，文件位于 ' + (camera === 'Z30' ? '/Z30/LUT/' : '/LUT/');
+    $('basket-export').textContent = '打包 ' + camera + '-LUT.zip';
+    $('basket-clear').disabled = state.busy || !basket.length;
     const listEl = $('basket-list');
     const errEl = $('basket-error');
     const exportBtn = $('basket-export');
 
     if (!basket.length) {
-      listEl.innerHTML = `<div class="empty-state">装卡篮还是空的。<br><small>在社区卡片点击「+ 装卡篮」，最多选 16 款一键打包进 Z5 存储卡。</small></div>`;
+      listEl.innerHTML = `<div class="empty-state">装卡篮还是空的。<br><small>在社区卡片点击「+ ${camera} 装卡篮」，最多选择 16 款预设。</small></div>`;
       errEl.textContent = '';
       exportBtn.disabled = true;
       return;
@@ -623,7 +712,7 @@
       const row = document.createElement('div');
       row.className = 'basket-item';
       row.innerHTML = `
-        <select class="basket-slot-select" style="width:92px"></select>
+        <select class="basket-slot-select" aria-label="装卡槽位"></select>
         <div class="basket-item-info">
           <strong>${escapeHtml(lut.zh || lut.en)}</strong>
           <small>${escapeHtml(lut.en || '')} · ${CAT_LABEL[lut.category] || '自定义'}</small>
@@ -631,7 +720,8 @@
         <button class="btn-ghost btn-sm remove-btn">移除</button>
       `;
       const sel = row.querySelector('select');
-      for (let i = 1; i <= 16; i++) sel.add(new Option(`${i}.L84`, String(i)));
+      for (let i = 1; i <= 16; i++) sel.add(new Option(slotName(i, camera), String(i)));
+      sel.disabled = row.querySelector('.remove-btn').disabled = state.busy;
       sel.value = String(entry.slot);
       sel.onchange = () => {
         LocalDB.updateBasketSlot(entry.lutId, Number(sel.value));
@@ -649,6 +739,9 @@
   async function exportBasketZip() {
     const basket = LocalDB.getBasket();
     if (!basket.length || state.busy) return;
+    const camera = LocalDB.getCamera();
+    const zipName = camera + '-LUT.zip';
+    let error = '';
     state.busy = true;
     renderBasket();
     const wrap = $('basket-progress-wrap');
@@ -661,39 +754,36 @@
       for (let idx = 0; idx < basket.length; idx++) {
         const entry = basket[idx];
         const lut = LocalDB.getLutById(entry.lutId);
-        if (!lut) continue;
-        const bytes = await resolveL84Bytes(lut, entry.slot, (f, msg) => {
-          const overall = (idx + f) / basket.length;
-          fill.style.width = Math.round(overall * 100) + '%';
-          txt.textContent = `[${idx + 1}/${basket.length}] ${lut.zh} · ${msg}`;
-        });
-        files.push({
-          name: `LUT/${entry.slot}.L84`,
-          crc: lutEngine.crc32(bytes),
-          data: new Blob([bytes])
-        });
-        LocalDB.incrementDownload(lut.id);
+        if (!lut) throw new Error('找不到篮中的预设，请刷新后重试。');
+        const report = (f, msg) => {
+          fill.style.width = Math.round((idx + f) * 100 / basket.length) + '%';
+          txt.textContent = '[' + (idx + 1) + '/' + basket.length + '] ' + lut.zh + ' · ' + msg;
+        };
+        const yf4 = camera === 'Z30';
+        report(0, '正在读取文件…');
+        const data = yf4 ? await readYF4(lut) : new Blob([await resolveL84Bytes(lut, entry.slot, report)]);
+        const name = (yf4 ? 'Z30/LUT/' : 'LUT/') + slotName(entry.slot, camera);
+        files.push({ name, data, crc: lutEngine.crc32(new Uint8Array(await data.arrayBuffer())) });
+        report(1, '已就绪');
       }
-      txt.textContent = '正在打包 Z5-LUT.zip...';
-      const zipBlob = lutEngine.zip(files, true);
-      triggerDownload(zipBlob, 'Z5-LUT.zip');
-      toast(`已打包 ${files.length} 款预设，解压即可放入 Z5 卡槽 1`);
+      txt.textContent = '正在打包 ' + zipName;
+      triggerDownload(lutEngine.zip(files, true), zipName);
+      basket.forEach(entry => LocalDB.incrementDownload(entry.lutId));
+      toast('已打包 ' + files.length + ' 款预设，解压至 SD 卡根目录即可。');
       renderGallery();
     } catch (e) {
-      $('basket-error').textContent = '打包失败：' + e.message;
+      error = '打包失败：' + e.message;
     } finally {
       state.busy = false;
       wrap.classList.remove('show');
       renderBasket();
+      if (error) $('basket-error').textContent = error;
     }
   }
 
   /* ---------- Init ---------- */
   function initSlotSelects() {
-    for (const id of ['f-slot', 'dm-slot-select']) {
-      const sel = $(id);
-      for (let i = 1; i <= 16; i++) sel.add(new Option(`${i}.L84`, String(i)));
-    }
+    for (let i = 1; i <= 16; i++) $('f-slot').add(new Option(slotName(i, 'Z5'), String(i)));
     $('f-slot').value = '11';
     $('f-author').value = LocalDB.getState().authorName || 'Nikon 摄影师';
   }
@@ -704,7 +794,7 @@
     });
     $('brand-home').onclick = () => switchView('gallery');
     $('hero-go-convert').onclick = () => switchView('converter');
-    $('hero-z30').onclick = () => switchView('z30');
+    $('hero-publish').onclick = () => switchView('publish');
 
     $('search-input').oninput = e => {
       state.query = e.target.value;
@@ -750,14 +840,14 @@
       renderGallery();
     };
     $('dm-basket-btn').onclick = () => {
-      if (!state.activeDetailId) return;
+      if (!state.activeDetailId || state.busy) return;
       const inBasket = LocalDB.getBasket().some(x => x.lutId === state.activeDetailId);
       if (inBasket) {
         LocalDB.removeFromBasket(state.activeDetailId);
         toast('已从装卡篮移除');
       } else {
-        const res = LocalDB.addToBasket(state.activeDetailId);
-        toast(res.ok ? `已加入装卡篮（${res.slot}.L84）` : res.reason);
+        const res = LocalDB.addToBasket(state.activeDetailId, Number($('dm-slot-select').value));
+        toast(res.ok ? `已加入装卡篮（${slotName(res.slot)}）` : res.reason);
       }
       updateDetailBasketButton(state.activeDetailId);
       renderGallery();
@@ -788,29 +878,39 @@
         setTimeout(() => wrap.classList.remove('show'), 800);
       }
     };
-    $('dm-dl-src').onclick = async () => {
+    async function downloadAsset(kind) {
       const item = LocalDB.getLutById(state.activeDetailId);
-      if (!item) return;
-      let blob = null;
-      if (item.sourceUrl) {
-        try {
-          const resp = await fetch(item.sourceUrl);
-          if (resp.ok) blob = await resp.blob();
-        } catch {}
+      if (!item || state.busy) return;
+      const yf4 = kind === 'yf4';
+      const name = yf4 ? slotName($('dm-slot-select').value, 'Z30') : item.sourceName;
+      const { sourceKey: key, sourceUrl: url } = item;
+      const button = $(yf4 ? 'dm-dl-yf4' : 'dm-dl-src');
+      state.busy = button.disabled = true;
+      try {
+        let blob = yf4 ? await readYF4(item) : null;
+        if (!yf4 && key) blob = await LocalR2.get(key);
+        if (!blob && url) {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('文件读取失败，请稍后重试。');
+          blob = await res.blob();
+        }
+        if (!blob || blob.size !== (yf4 ? 17306112 : item.sourceSize))
+          throw new Error('下载文件不完整，请稍后重试。');
+
+        triggerDownload(blob, name);
+        LocalDB.incrementDownload(item.id);
+        if (state.activeDetailId === item.id)
+          $('dm-downloads').textContent = LocalDB.getLutById(item.id).downloads.toLocaleString();
+        renderGallery();
+        toast(yf4 ? '请保存到 /Z30/LUT/' + name : '已下载 ' + name);
+      } catch (error) {
+        toast(error.message);
+      } finally {
+        state.busy = button.disabled = false;
       }
-      if (!blob && item.sourceKey) {
-        blob = await LocalR2.get(item.sourceKey);
-      }
-      if (!blob) {
-        const cubeText = window.Z5_TABLE_TO_CUBE(LocalDB.getTable(item), item.en || item.zh);
-        blob = new Blob([cubeText], { type: 'text/plain;charset=utf-8' });
-      }
-      triggerDownload(blob, item.sourceName || `${item.en || 'lut'}.cube`);
-      LocalDB.incrementDownload(item.id);
-      $('dm-downloads').textContent = LocalDB.getLutById(item.id).downloads.toLocaleString();
-      renderGallery();
-      toast(`已下载源文件：${item.sourceName || 'lut.cube'}`);
-    };
+    }
+    $('dm-dl-src').onclick = () => downloadAsset('source');
+    $('dm-dl-yf4').onclick = () => downloadAsset('yf4');
 
     // Converter dropzone & buttons
     const dz = $('conv-dropzone');
@@ -826,12 +926,23 @@
       if (e.target.files[0]) loadConverterFile(e.target.files[0]);
       e.target.value = '';
     };
-    document.querySelectorAll('#conv-mode-switch .mode-btn').forEach(btn => {
-      btn.onclick = () => setConvMode(btn.dataset.mode);
+    document.querySelectorAll('[data-format]').forEach(btn => {
+      btn.onclick = () => {
+        state.format = btn.dataset.format;
+        switchView('converter');
+      };
     });
     $('f-zh').oninput = $('f-en').oninput = $('f-slot').onchange = validateConverterForm;
     $('btn-conv-submit').onclick = runConversion;
 
+    document.querySelectorAll('[data-camera]').forEach(btn => {
+      btn.onclick = () => {
+        if (state.busy || btn.dataset.camera === LocalDB.getCamera()) return;
+        LocalDB.selectCamera(btn.dataset.camera);
+        renderGallery();
+        toast('已切换到 ' + btn.dataset.camera + ' 装卡篮');
+      };
+    });
     // Basket drawer
     $('open-basket').onclick = () => {
       renderBasket();
@@ -855,12 +966,12 @@
     initCompareSlider();
     renderCategoryBar();
     bindEvents();
-    setConvMode('convert_publish');
+
     const isCloud = await LocalDB.initCloud();
     const pill = document.querySelector('.offline-pill');
     if (pill && isCloud) {
-      pill.innerHTML = '<span class="offline-dot"></span>在线运行 · Cloudflare D1 + R2';
-      pill.title = '已连接 Cloudflare D1 数据库与 R2 对象存储';
+      pill.innerHTML = '<span class="offline-dot"></span>社区已连接';
+      pill.title = '社区已连接';
     }
     const samples = getBuiltInSamples();
     const initial = samples[0];

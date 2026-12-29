@@ -1,11 +1,19 @@
 # Nikon LUT Hub
 
-[nikonlut0803.online](https://nikonlut0803.online) 提供 Nikon LUT 社区、Z5 转换与投稿、Z30 照片 LUT 本地转换。
+[nikonlut0803.online](https://nikonlut0803.online) 提供社区发现、投稿与本地转换。右上角切换机型，独立保存各自的 16 个槽位。
 
 | 机型 | 文件 | SD 卡路径 | 社区支持 |
 | --- | --- | --- | --- |
 | Z5 | L84 | `/LUT/1.L84` 至 `/LUT/16.L84` | 分享、下载、装卡篮 |
-| Z30 | ZYF4 DLTP v5 | `/Z30/LUT/LUT01.YF4` 至 `/Z30/LUT/LUT16.YF4` | 仅浏览器本地转换 |
+| Z30 | ZYF4 DLTP v5 | `/Z30/LUT/LUT01.YF4` 至 `/Z30/LUT/LUT16.YF4` | 分享、下载、装卡篮 |
+
+## 投稿和下载
+
+投稿使用标准 3D CUBE，浏览器先生成普通精度的 YF4 和 L84，再将三份文件一起上传。单独转换只在浏览器内处理。Z5 的其他输入格式仍可本地转换。社区详情可分别下载三个文件，机型决定默认槽位显示、加入的篮子和打包路径。
+
+浏览器保留 17³ 网格相似度检查。服务端检查 YF4 结构、展开表摘要及压缩数据 SHA-256，D1 唯一约束避免并发重复提交。服务端不重新执行完整色彩编译。原始 14 款 YF4 与两款补齐的 L84 保存在 R2 的 catalog-v1/ 下，源文件及已有 L84 不变。内置预设使用仓库随附的 17³ CUBE。新投稿采用 sources/、l84/ 和 yf4/ 三个目录。
+
+在空白的本地 Wrangler Pages 测试环境（127.0.0.1:8070，本地 DB 和 BUCKET，使用 schema.sql 初始化）中，生成下方参考文件后，可依次运行 tests/publish.py、tests/duplicates.py、tests/baskets.py。其中第一个和第三个脚本接受参考文件目录作为参数，第二个使用 Python requests。不要在生产数据库中执行测试投稿。
 
 ## Z30 转换
 
@@ -31,4 +39,4 @@ python -B tests/reference.py /tmp/nikon-lut verify
 
 ## 部署
 
-沿用 [Cloudflare Pages 配置](DEPLOY.md)，无需构建命令，输出目录为仓库根目录，保留 DB 与 BUCKET 绑定，无需执行数据库迁移。请完整部署 vendor 目录。回滚可在 Pages 选择更新前的成功部署，或在 Git 中 revert 此次更新并推送 main。
+沿用 [Cloudflare Pages 配置](DEPLOY.md)，无需构建命令，输出目录为仓库根目录，保留 DB 与 BUCKET 绑定，首次访问自动创建 lut_formats 表，无需手动迁移。请完整部署 vendor 目录。回滚可在 Pages 选择更新前的成功部署，或在 Git 中 revert 此次更新并推送 main。

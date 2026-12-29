@@ -13,7 +13,8 @@ with sync_playwright() as pw:
     page.on('request', lambda r: requests.append((r.method,r.url)))
     page.goto('http://127.0.0.1:8060/', wait_until='networkidle')
     assert not any('pyodide' in url for _,url in requests)
-    page.click('#hero-z30')
+    page.click('#hero-go-convert')
+    page.click('[data-format=yf4]')
     requests.clear()
     for i,name in enumerate(['Identity','Warm','Mono','Color','Precise']):
         page.set_input_files('#z30-file',root/(name+'.cube'))

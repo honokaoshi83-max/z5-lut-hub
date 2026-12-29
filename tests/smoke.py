@@ -48,14 +48,13 @@ with sync_playwright() as pw:
         assert archive.read('LUT/1.L84')==data
     page.reload(wait_until='networkidle')
     page.click('#hero-go-convert')
-    page.click('[data-mode=local]')
     page.set_input_files('#conv-file-input',root/'Warm.cube')
     page.fill('#f-en','Warm')
     z5 = download('#btn-conv-submit')
     assert z5.suggested_filename=='11.L84'
     check_l84(z5.path().read_bytes())
     print('Z5 passed')
-    page.click('[data-view=z30]')
+    page.click('[data-format=yf4]')
     for width in [360,390,412,641,801,861,1081,1280]:
         page.set_viewport_size({'width':width,'height':850})
         print(width, page.evaluate('document.documentElement.scrollWidth'))

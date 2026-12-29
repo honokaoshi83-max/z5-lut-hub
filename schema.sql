@@ -1,4 +1,4 @@
--- WonderLantern Z5 LUT Hub - Cloudflare D1 (SQLite) Schema
+-- Nikon LUT Hub - Cloudflare D1 (SQLite) Schema
 -- Paste and execute this in Cloudflare Dashboard -> Workers & Pages -> D1 -> z5-lut-db -> Console
 
 CREATE TABLE IF NOT EXISTS luts (
@@ -37,3 +37,11 @@ CREATE TABLE IF NOT EXISTS lut_likes (
 CREATE INDEX IF NOT EXISTS idx_luts_downloads ON luts(downloads DESC);
 CREATE INDEX IF NOT EXISTS idx_luts_likes ON luts(likes DESC);
 CREATE INDEX IF NOT EXISTS idx_luts_created ON luts(created_at DESC);
+
+-- Idempotent addition for combined submissions. Existing records stay unchanged.
+CREATE TABLE IF NOT EXISTS lut_formats (
+  lut_id TEXT PRIMARY KEY,
+  yf4_digest TEXT NOT NULL UNIQUE,
+  payload_hash TEXT NOT NULL UNIQUE,
+  table_hash TEXT NOT NULL UNIQUE
+);

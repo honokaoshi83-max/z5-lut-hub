@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nikon LUT Hub · 在线转换与社区收集</title>
-  <link rel="stylesheet" href="css/style.css?v=20261229z30">
+  <link rel="stylesheet" href="css/style.css?v=20261229hub">
 </head>
 <body>
   <header class="topbar">
@@ -19,17 +19,23 @@
 
       <nav class="nav-tabs" aria-label="主导航">
         <button class="nav-tab active" data-view="gallery">社区发现</button>
-        <button class="nav-tab" data-view="converter">Z5 转换 &amp; 投稿</button>
-        <button class="nav-tab" data-view="z30">Z30 转换</button>
+        <button class="nav-tab" data-view="publish">投稿</button>
+        <button class="nav-tab" data-view="converter">转换</button>
       </nav>
 
       <div class="topbar-actions">
-        <span class="offline-pill" title="当前以 IndexedDB 模拟 Cloudflare R2，localStorage 模拟 Supabase">
-          <span class="offline-dot"></span>离线原型 · 本地 R2 + DB
+        <span class="offline-pill" title="尚未连接社区">
+          <span class="offline-dot"></span>本地预览
         </span>
-        <button class="basket-btn" id="open-basket">
-          Z5 装卡篮 <span class="badge-count" id="basket-count">0</span>
-        </button>
+        <div class="basket-control">
+          <div role="group" aria-label="选择装卡机型" class="camera-toggle">
+            <button data-camera="Z5" aria-pressed="true">Z5</button>
+            <button data-camera="Z30" aria-pressed="false">Z30</button>
+          </div>
+          <button class="basket-btn" id="open-basket">
+            装卡篮 <span class="badge-count" id="basket-count">0</span>
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -40,8 +46,8 @@
       <div class="hero">
         <div class="hero-left">
           <div class="hero-kicker">✦ WONDER LANTERN · Z5 / Z30</div>
-          <h1>Nikon <span>LUT</span> 社区与转换中心</h1>
-          <p>探索 Nikon LUT 社区分享和 WonderLantern 预设。Z5 支持转换、投稿和装卡下载（<code>.L84</code>），Z30 可在浏览器本地将 <code>.cube</code> 转为照片 LUT（<code>.YF4</code>）。</p>
+          <h1>Nikon <span>LUT</span> 社区</h1>
+          <p>发现喜欢的色彩，下载到相机，也可以分享自己的预设。</p>
           <div class="hero-stats" aria-label="社区实时统计">
             <div class="stat-cell">
               <strong id="stat-total">0</strong>
@@ -58,8 +64,8 @@
           </div>
         </div>
         <div class="hero-actions">
-          <button class="btn-primary" id="hero-go-convert">Z5 转换与投稿</button>
-          <button id="hero-z30">Z30 转换为 YF4</button>
+          <button class="btn-primary" id="hero-publish">我要投稿</button>
+          <button id="hero-go-convert">转换预设</button>
           <button id="global-sample-btn">更换预览样片</button>
           <input type="file" id="global-sample-input" accept="image/jpeg,image/png,image/webp" hidden>
         </div>
@@ -88,14 +94,21 @@
 
     <!-- 2. 在线转换与投稿工作台 -->
     <section id="view-converter" class="view-panel">
-      <div class="converter-layout">
+      <div id="format-choice">
+        <h2>选择转换格式</h2>
+        <div class="mode-switch" role="group" aria-label="转换格式">
+          <button class="mode-btn active" data-format="l84" aria-pressed="true">Z5 · L84</button>
+          <button class="mode-btn" data-format="yf4" aria-pressed="false">Z30 · YF4</button>
+        </div>
+      </div>
+      <div id="cube-workspace" class="converter-layout">
         <div class="panel-card">
-          <h2>1. 导入 LUT 并预览 Z5 效果</h2>
+          <h2>1. 导入预设并预览</h2>
           <p class="panel-sub">拖入或选择你的 LUT 文件，马上看调色效果，按住图片就能对比原图。</p>
 
           <div class="dropzone" id="conv-dropzone">
             <strong>拖入 LUT 文件到此处，或点击选择</strong>
-            <small>支持 .cube / .3dl / HaldCLUT PNG / .WL3 / .L84</small>
+            <small id="accepted-types"></small>
           </div>
           <input type="file" id="conv-file-input" accept=".cube,.3dl,.png,.wl3,.wl3l,.l84" hidden>
 
@@ -113,14 +126,8 @@
         </div>
 
         <div class="panel-card">
-          <h2>2. 选择方式并填写信息</h2>
-          <p class="panel-sub" id="conv-mode-hint">转成 .L84 下载给自己用，同时把源文件和 .L84 一起分享到社区。</p>
-
-          <div class="mode-switch" id="conv-mode-switch" role="tablist" aria-label="转换与发布模式">
-            <button type="button" class="mode-btn" data-mode="local">本地转换下载</button>
-            <button type="button" class="mode-btn active" data-mode="convert_publish">转换并发布</button>
-            <button type="button" class="mode-btn" data-mode="publish_only">单纯发布</button>
-          </div>
+          <h2 id="workspace-title"></h2>
+          <p class="panel-sub" id="conv-mode-hint"></p>
 
           <div class="form-grid">
             <div class="form-row-2">
@@ -175,17 +182,17 @@
 
             <div class="field-error" id="conv-error"></div>
 
-            <button class="btn-primary conv-submit-btn" id="btn-conv-submit" disabled>转换并发布到社区（保留双文件）</button>
+            <button class="btn-primary conv-submit-btn" id="btn-conv-submit" disabled>发布到社区</button>
+            <button id="publish-cancel" class="is-hidden">取消转换</button>
 
             <div class="progress-wrap" id="conv-progress-wrap">
               <div class="progress-bar"><div class="progress-fill" id="conv-progress-fill"></div></div>
-              <div class="progress-text" id="conv-progress-text">正在处理...</div>
+              <div class="progress-text" role="status" id="conv-progress-text">正在处理...</div>
             </div>
           </div>
         </div>
       </div>
-    </section>
-    <section id="view-z30" class="view-panel">
+      <div id="view-z30" class="is-hidden">
       <div class="converter-layout">
         <div class="panel-card">
           <h2>1. 导入 Z30 照片 LUT</h2>
@@ -226,6 +233,7 @@
           <div role="status" id="z30-status"></div>
           <p class="panel-sub">首次转换需加载约 16 MiB 的运行环境，计算可能需要几分钟。手机内存不足时请改用电脑。此适配尚未经过相机实测。</p>
         </form>
+      </div>
       </div>
       <p class="z30-credit">© 2026 Wonder Lantern Z30 contributors ·
         <a href="https://github.com/WonderLantern/wonder-lantern-z30/tree/89f9baeadf35fb7401a5d67a8e5287c5baaeb1d8">Z30 项目 @ 89f9bae</a> ·
@@ -272,6 +280,7 @@
             <div class="detail-info-row"><span>作者 / 来源</span><span id="dm-author">-</span></div>
             <div class="detail-info-row"><span>开源许可</span><span id="dm-license">-</span></div>
             <div class="detail-info-row"><span>源文件格式</span><span id="dm-src-fmt">-</span></div>
+            <div class="detail-info-row"><span>YF4 体积</span><span>16.5 MiB</span></div>
             <div class="detail-info-row"><span>L84 体积</span><span id="dm-l84-size">4.06 MiB</span></div>
             <div class="detail-info-row"><span>累计下载</span><span id="dm-downloads">0</span></div>
             <div class="detail-info-row"><span>发布日期</span><span id="dm-date">-</span></div>
@@ -279,10 +288,12 @@
 
           <div class="download-box">
             <div class="slot-download-row">
-              <select id="dm-slot-select" title="选择 Z5 卡上槽位"></select>
-              <button class="btn-accent" id="dm-dl-l84">下载 .L84（机内直用）</button>
+              <label for="dm-slot-select" id="slot-label">Z5 槽位</label>
+              <select id="dm-slot-select" aria-labelledby="slot-label"></select>
             </div>
-            <button class="btn-primary" id="dm-dl-src">下载源文件（.cube 等）</button>
+            <button id="dm-dl-src">下载 CUBE 源文件</button>
+            <button class="btn-accent" id="dm-dl-l84">下载 L84 · Z5</button>
+            <button class="btn-primary" id="dm-dl-yf4">下载 YF4 · Z30</button>
           </div>
 
           <div class="progress-wrap" id="dm-progress-wrap">
@@ -294,13 +305,13 @@
     </div>
   </div>
 
-  <!-- Z5 16 槽位装卡篮抽屉 -->
+  <!-- 16 槽位装卡篮抽屉 -->
   <div class="drawer-backdrop" id="basket-drawer">
     <div class="drawer">
       <div class="drawer-header">
         <div>
-          <h3>Z5 SD 卡装卡篮（最多 16 槽）</h3>
-          <small style="color:var(--text-dim)">打包后解压至卡槽 1 根目录的 LUT 文件夹即可</small>
+          <h3 id="basket-title">装卡篮（最多 16 槽）</h3>
+          <small id="basket-guide" style="color:var(--text-muted)">解压至 SD 卡根目录</small>
         </div>
         <button class="btn-ghost" id="close-basket">✕</button>
       </div>
@@ -324,8 +335,9 @@
   <script src="js/z5-lut-engine.js?v=20261229d"></script>
   <script src="js/sample-photos.js?v=20261229d"></script>
   <script src="js/seed-luts.js?v=20261229d"></script>
-  <script src="js/storage.js?v=20261229z30"></script>
-  <script src="js/app.js?v=20261229z30"></script>
-  <script src="js/z30-converter.js"></script>
+  <script src="js/catalog.js?v=20261229hub"></script>
+  <script src="js/storage.js?v=20261229hub"></script>
+  <script src="js/app.js?v=20261229hub"></script>
+  <script src="js/z30-converter.js?v=20261229hub"></script>
 </body>
 </html>

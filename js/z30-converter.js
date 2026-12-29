@@ -4,7 +4,7 @@
   const input = get('file'), drop = get('drop'), title = get('title');
   const slot = get('slot'), status = get('status'), cancel = get('cancel');
   const controls = [input, drop, title, slot, get('quality'), get('run')];
-  let file, active, timer;
+  let file, active;
   for (let i = 1; i <= 16; i++) slot.add(new Option(String(i).padStart(2, '0')));
   const filename = () => 'LUT' + slot.value + '.YF4';
   const path = () => '/Z30/LUT/' + filename();
@@ -35,46 +35,59 @@
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = e => { e.preventDefault(); drop.ondragleave(); select(e.dataTransfer.files); };
 
-  function finish(message, error = false) {
-    clearTimeout(timer);
-    active?.terminate();
-    active = null;
-    controls.forEach(el => el.disabled = false);
-    cancel.hidden = true;
-    show(message, error);
-  }
-  cancel.onclick = () => finish('已取消，可重新转换。');
-  get('form').onsubmit = e => {
+  // Both the community publisher and private downloads use this exact worker.
+  window.buildYF4 = async (file, title, precise, progress, signal) => {
+    const worker = new Worker('js/z30-converter-worker.js');
+    let timer, abort;
+    try {
+      return await new Promise((resolve, reject) => {
+        const fail = message => reject(new Error(message));
+        abort = () => fail('已取消转换，可重新开始。');
+        signal.addEventListener('abort', abort, { once: true });
+        timer = setTimeout(() => fail('转换超时，请换用电脑重试。'), 15 * 60 * 1000);
+        worker.onerror = () => fail('转换中断，请检查网络、内存或换用桌面浏览器重试。');
+        worker.onmessage = ({ data }) => {
+          if (data.error) return fail(data.error);
+          if (data.stage === 'compute') return progress('正在计算照片 LUT，请保持页面打开…');
+          if (data.stage === 'output') return progress('校验并输出 YF4…');
+          if (data.bytes?.length !== 17306112) return fail('YF4 文件不完整。');
+          resolve(new Blob([data.bytes], { type: 'application/octet-stream' }));
+        };
+        progress('加载运行环境并检查文件…');
+        worker.postMessage({ file, title, precise });
+      });
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', abort);
+      worker.terminate();
+    }
+  };
+
+  cancel.onclick = () => active?.abort();
+  get('form').onsubmit = async e => {
     e.preventDefault();
     if (active) return;
     if (!file) return show('请先选择 .cube 文件。', true);
     if (!/^[ -~]{1,32}$/.test(title.value) || !title.value.trim())
       return show('请输入 1–32 个 ASCII 字符，例如 Summer Film。', true);
-    const failed = () => finish('转换中断，请检查网络、内存或换用桌面浏览器重试。', true);
+    active = new AbortController();
+    controls.forEach(el => el.disabled = true);
+    cancel.hidden = false;
     try {
-      const worker = new Worker('js/z30-converter-worker.js');
-      active = worker;
-      controls.forEach(el => el.disabled = true);
-      cancel.hidden = false;
-      show('1/3 加载运行环境并检查文件…');
-      timer = setTimeout(() => finish('转换超时，请换用电脑重试。', true), 15 * 60 * 1000);
-      worker.onerror = () => { if (active === worker) failed(); };
-      worker.onmessage = ({ data }) => {
-        if (worker !== active) return;
-        if (data.error) return finish(data.error, true);
-        if (data.stage === 'compute') return show('2/3 正在计算照片 LUT，请保持页面打开…');
-        if (data.stage === 'output') return show('3/3 校验并输出 YF4…');
-        try {
-          const link = document.createElement('a');
-          const url = URL.createObjectURL(new Blob([data.bytes], { type: 'application/octet-stream' }));
-          setTimeout(() => URL.revokeObjectURL(url), 60000);
-          link.href = url;
-          link.download = filename();
-          link.click();
-          finish('已生成 16.5 MiB 文件，请保存到 ' + path());
-        } catch { failed(); }
-      };
-      worker.postMessage({ file, title: title.value, precise: get('quality').value === 'precise' });
-    } catch { failed(); }
+      const blob = await window.buildYF4(file, title.value, get('quality').value === 'precise', show, active.signal);
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      link.href = url;
+      link.download = filename();
+      link.click();
+      show('已生成 16.5 MiB 文件，请保存到 ' + path());
+    } catch (error) {
+      show(error.message, !active.signal.aborted);
+    } finally {
+      active = null;
+      controls.forEach(el => el.disabled = false);
+      cancel.hidden = true;
+    }
   };
 })();

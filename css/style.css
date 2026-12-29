@@ -1674,3 +1674,70 @@ input:focus, select:focus, textarea:focus {
   #global-sample-btn { grid-column: 1 / -1; }
   #view-z30 .panel-card { padding: 18px; }
 }
+
+#format-choice {
+  max-width: 480px;
+  margin: 0 auto 22px;
+  text-align: center;
+}
+#format-choice h2 { margin: 0 0 10px; font-size: 18px; }
+#format-choice .mode-switch { grid-template-columns: 1fr 1fr; }
+#format-choice .mode-btn { font-size: 15px; }
+.fmt-yf4 { background: #126b65; color: white; }
+.slot-download-row button { padding: 10px 6px; white-space: nowrap; }
+.slot-download-row select { width: 95px; }
+#conv-file-meta, #conv-error, #conv-progress-text { overflow-wrap: anywhere; }
+#cube-workspace > .panel-card { min-width: 0; }
+#cube-workspace .form-row-2 .field:only-child,
+#cube-workspace .form-row-2 .field:has(+ .is-hidden),
+#cube-workspace .form-row-2 .is-hidden + .field { grid-column: 1 / -1; }
+@media (max-width: 800px) {
+  .nav-tabs { grid-template-columns: repeat(3, 1fr); }
+}
+
+.basket-control, .camera-toggle {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-pill);
+}
+.basket-control {
+  background: white;
+  border: 1px solid var(--border-strong);
+  padding: 3px;
+  box-shadow: var(--shadow-sm);
+}
+.camera-toggle { background: #e6f5ff; padding: 2px; }
+.camera-toggle button, .basket-control .basket-btn {
+  padding: 6px 9px;
+  border: 0;
+  font-size: 13px;
+  font-weight: 700;
+  background: transparent;
+  box-shadow: none;
+  color: #245577;
+}
+.camera-toggle button[aria-pressed=true] {
+  background: #087fbc;
+  color: white;
+  box-shadow: 0 2px 5px #0369a133;
+}
+.camera-toggle [data-camera=Z30][aria-pressed=true] { background: #08796d; }
+.basket-control .basket-btn { padding-right: 5px; gap: 4px; }
+.basket-slot-select { width: 124px; }
+.slot-download-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.slot-download-row select { width: 100%; }
+@media (max-width: 420px) {
+  .brand { gap: 6px; }
+  .camera-toggle button, .basket-control .basket-btn { padding: 6px; font-size: 12px; }
+  .basket-control .basket-btn { padding-right: 3px; }
+}
+@media (max-width: 355px) {
+  .brand-mark-img { display: none; }
+  .brand-text strong { font-size: 13px; }
+}

@@ -1,9 +1,42 @@
-// GET /api/luts  -> list user-uploaded LUTs + global seed_stats + liked IDs for client
-// POST /api/luts -> upload source file (.cube/.3dl/.png/.wl3) + converted .L84 to R2 and save metadata to D1
+// One community record owns the CUBE, Z5 L84 and Z30 YF4 together.
+import '../../js/catalog.js';
 
-const MAX_SOURCE_BYTES = 8 * 1024 * 1024; // 8 MiB
-const MAX_L84_BYTES = 6 * 1024 * 1024;    // 6 MiB (standard Z84A is ~4.06 MiB)
-const ALLOWED_EXTS = new Set(['CUBE', '3DL', 'PNG', 'WL3', 'WL3L', 'L84']);
+const MAX_SOURCE_BYTES = 32 * 1024 * 1024;
+const catalogPayloads = {
+  "88e6185068788c8877720f3128eba39fbdefc3fcfcde3d71142428726de03b16": "z5_builtin_7",
+  "f0563fc209a32c07cff74f44e80be6d1db22b37d0587516fd1b5b0392c690f18": "lut_1798523223008_nvmqb8",
+  "382406bf5d87344f7038f5ad6e0225fe0dd49305063485adabad6cb87437270f": "z5_builtin_3",
+  "9111e8c7f9f3976c6202fc13125ee61fedef27620c5d4de9f10a74e42fcf09df": "lut_1798515220025_7wspqi",
+  "2fe9ab315df55a111427cf6b0b11678892f31283a72136f89d75db6699fac4b5": "z5_builtin_9",
+  "2a236a510ac5197a2a3a91e2c32597705fe76c5452882e0a4175c00341a44358": "z5_builtin_6",
+  "ac9bc87d859dbf7a35732ea42d685099a85c3bfc38624d62d8794e7351121703": "z5_builtin_10",
+  "636146786e55e4b4c889f1f32140b2e223e46750cb554732a3e68d191413fc5d": "z5_builtin_2",
+  "34d5fb41d05dc1b95b8b80d24c7b11a031ace1eb66fb04dc462988bebdf51f9c": "lut_1798523044104_nfqmh3",
+  "716e221ed6a7473790230a75a3fe5db3dd39a058cd31201231e72222f05ce782": "z5_builtin_8",
+  "4633a03f64da99cee8c58acba1e492fb58dee5fa2e515e844f21f590128b26b4": "z5_builtin_4",
+  "46ec9aa1fc547263c0c3669d261584bbc282bf6db1231f8d43aa95afc2d15a7a": "lut_1798517041090_y3pcxo",
+  "c493d97ffebb298364b32b3c50b41428482e4252f2a85975e5e0c213474f2095": "z5_builtin_5",
+  "7b105d6b4668e5acc7d98349c49c114cdf2d59f1cbe2c3d09c8ad85adc6ab217": "z5_builtin_1"
+};
+
+const registrySQL = `CREATE TABLE IF NOT EXISTS lut_formats (
+  lut_id TEXT PRIMARY KEY,
+  yf4_digest TEXT NOT NULL UNIQUE,
+  payload_hash TEXT NOT NULL UNIQUE,
+  table_hash TEXT NOT NULL UNIQUE
+)`;
+const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+const fileUrl = key => '/api/files/' + encodeURIComponent(key);
+const invalid = (error, status = 400) => Response.json({ error }, { status });
+
+function validYF4(data) {
+  const v = new DataView(data);
+  const word = pos => v.getUint32(pos, true);
+  const tag = pos => String.fromCharCode(...new Uint8Array(data, pos, 4));
+  return tag(0) === 'ZYF4' && word(4) === 5 && word(8) === 1024 && word(12) === 17305088 &&
+    tag(96) === 'MP01' && !(word(100) & 4) && tag(240) === 'HS01' &&
+    tag(512) === 'RG01' && tag(912) === 'YS01' && new Uint8Array(data, 16, 32).some(Boolean);
+}
 
 const BUILTIN_LUT_HASHES = {
   '7fdbec1544af432c69cde772c7e01db454a5035f49360a0ce7f91103abfcf87e': '经典胶片',
@@ -31,11 +64,13 @@ export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const clientId = (url.searchParams.get('clientId') || '').slice(0, 64);
 
+  await env.DB.prepare(registrySQL).run();
   const [lutsRes, seedStatsRes, likesRes] = await Promise.all([
     env.DB.prepare(
       `SELECT id, zh, en, category, desc, license, author, source_ext, source_name,
-              source_key, l84_key, source_size, l84_size, table_b64, likes, downloads, created_at
-       FROM luts ORDER BY created_at DESC LIMIT 200`
+              source_key, l84_key, source_size, l84_size, table_b64, likes, downloads, created_at, yf4_digest
+       FROM luts LEFT JOIN lut_formats ON lut_formats.lut_id = luts.id
+       ORDER BY created_at DESC, luts.id DESC LIMIT 200`
     ).all(),
     env.DB.prepare('SELECT lut_id, likes_delta, downloads_delta FROM seed_stats').all(),
     clientId
@@ -54,9 +89,11 @@ export async function onRequestGet({ request, env }) {
     sourceExt: row.source_ext,
     sourceName: row.source_name,
     sourceUrl: row.source_key ? `/api/files/${encodeURIComponent(row.source_key)}?name=${encodeURIComponent(row.source_name)}` : '',
-    l84Url: row.l84_key ? `/api/files/${encodeURIComponent(row.l84_key)}` : '',
+    l84Url: row.l84_key ? fileUrl(row.l84_key) : fileUrl('catalog-v1/' + row.id + '.L84'),
+    yf4Url: fileUrl((row.yf4_digest ? 'yf4/' : 'catalog-v1/') + row.id + '.YF4'),
+    yf4Digest: row.yf4_digest || globalThis.NikonCatalog[row.id],
     sourceSize: row.source_size,
-    l84Size: row.l84_size,
+    l84Size: row.l84_size || 4259840,
     tableB64: row.table_b64,
     likes: row.likes,
     downloads: row.downloads,
@@ -82,6 +119,8 @@ export async function onRequestPost({ request, env }) {
     return Response.json({ error: 'D1 (DB) or R2 (BUCKET) binding missing' }, { status: 500 });
   }
 
+  if (Number(request.headers.get('content-length')) > MAX_SOURCE_BYTES + 22 * 1024 * 1024)
+    return invalid('投稿文件过大', 413);
   let form;
   try {
     form = await request.formData();
@@ -93,9 +132,10 @@ export async function onRequestPost({ request, env }) {
   const sourceFile = form.get('sourceFile');
   const l84File = form.get('l84File');
 
-  if (!metaRaw || !sourceFile) {
-    return Response.json({ error: '缺少必要字段（meta / sourceFile）' }, { status: 400 });
-  }
+  const yf4File = form.get('yf4File');
+  if (!metaRaw || !sourceFile?.size || l84File?.size !== 4259840 || yf4File?.size !== 17306112)
+    return invalid('投稿需要完整的 CUBE、L84 和 YF4，请刷新页面后重试。');
+  if (sourceFile.size > MAX_SOURCE_BYTES) return invalid('源文件不能超过 32 MiB。', 413);
 
   let meta;
   try {
@@ -110,26 +150,28 @@ export async function onRequestPost({ request, env }) {
     return Response.json({ error: '请填写中文名或英文名' }, { status: 400 });
   }
 
-  const sourceExt = String(meta.sourceExt || 'CUBE').toUpperCase();
-  if (!ALLOWED_EXTS.has(sourceExt)) {
-    return Response.json({ error: '不支持的源文件格式' }, { status: 400 });
-  }
-
-  if (sourceFile.size > MAX_SOURCE_BYTES || (l84File && l84File.size > MAX_L84_BYTES)) {
-    return Response.json({ error: '文件超出体积限制' }, { status: 413 });
-  }
-
-  let l84Buf = null;
-  if (l84File) {
-    l84Buf = await l84File.arrayBuffer();
-    const magic = new TextDecoder('ascii').decode(new Uint8Array(l84Buf, 0, 4));
-    if (magic !== 'WL3L') {
-      return Response.json({ error: '无效的 .L84 文件头' }, { status: 400 });
-    }
-  }
+  const sourceExt = 'CUBE';
+  if (String(meta.sourceExt).toUpperCase() !== sourceExt || !/\.cube$/i.test(sourceFile.name))
+    return invalid('请上传原始 CUBE 文件。');
+  const header = await sourceFile.slice(0, 65536).text();
+  const size = Number(/^\s*LUT_3D_SIZE[ \t]+(\d+)\s*(?:#.*)?$/m.exec(header)?.[1]);
+  if (!(size >= 2 && size <= 65)) return invalid('请使用标准 2–65 阶 3D CUBE。');
+  const l84Header = await l84File.slice(0, 4).text();
+  const l84Tag = await l84File.slice(65520, 65524).text();
+  if (l84Header !== 'WL3L' || !['Z84A', 'Z8NU'].includes(l84Tag)) return invalid('无效的 L84 文件。');
+  const yf4 = await yf4File.arrayBuffer();
+  if (!validYF4(yf4)) return invalid('无效的 YF4 照片 LUT。');
+  const digest = hex(new Uint8Array(yf4, 16, 32));
+  // Check the actual compressed table too, ignoring name, preview and all other header fields.
+  const payloadHash = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(yf4, 1024))));
+  const duplicate = () => invalid('YF4 或预设色彩与社区已有文件重复，请勿重复投稿。', 409);
+  if (Object.values(globalThis.NikonCatalog).includes(digest) || catalogPayloads[payloadHash]) return duplicate();
+  await env.DB.prepare(registrySQL).run();
+  if (await env.DB.prepare('SELECT lut_id FROM lut_formats WHERE yf4_digest = ? OR payload_hash = ?')
+    .bind(digest, payloadHash).first()) return duplicate();
 
   const tableB64 = String(meta.tableB64 || '');
-  if (tableB64.length < 30000 || tableB64.length > 50000) {
+  if (tableB64.length !== 39304 || /[^A-Za-z0-9+/]/.test(tableB64)) {
     return Response.json({ error: '无效的 17³ 色表数据' }, { status: 400 });
   }
 
@@ -152,53 +194,44 @@ export async function onRequestPost({ request, env }) {
   }
 
   const id = 'lut_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
-  const safeExt = sourceExt.toLowerCase();
-  const sourceKey = `sources/${id}.${safeExt}`;
-  const l84Key = l84Buf ? `l84/${id}.L84` : (safeExt === 'l84' ? sourceKey : '');
-  const sourceName = String(meta.sourceName || `${en || id}.${safeExt}`).slice(0, 120);
+  const sourceKey = `sources/${id}.cube`;
+  const l84Key = `l84/${id}.L84`;
+  const yf4Key = `yf4/${id}.YF4`;
+  const sourceName = sourceFile.name.slice(0, -5).slice(0, 115) + '.cube';
   const createdAt = new Date().toISOString().slice(0, 10);
-
-  const srcBuf = await sourceFile.arrayBuffer();
-  const puts = [
-    env.BUCKET.put(sourceKey, srcBuf, {
-      httpMetadata: {
-        contentType: safeExt === 'png' ? 'image/png' : 'application/octet-stream',
-        cacheControl: 'public, max-age=31536000, immutable'
-      }
-    })
-  ];
-  if (l84Buf) {
-    puts.push(
-      env.BUCKET.put(l84Key, l84Buf, {
-        httpMetadata: {
-          contentType: 'application/octet-stream',
-          cacheControl: 'public, max-age=31536000, immutable'
-        }
-      })
-    );
-  }
-  await Promise.all(puts);
-
-  const l84Size = l84Buf ? l84Buf.byteLength : (safeExt === 'l84' ? srcBuf.byteLength : 0);
+  const l84Size = l84File.size;
   const category = String(meta.category || 'film').slice(0, 24);
   const desc = String(meta.desc || '').trim().slice(0, 300);
   const license = String(meta.license || 'CC BY 4.0').slice(0, 32);
-  const author = String(meta.author || 'Z5 摄影师').trim().slice(0, 24);
-
-  await env.DB.prepare(
-    `INSERT INTO luts (id, zh, en, category, desc, license, author, source_ext, source_name,
-                       source_key, l84_key, source_size, l84_size, table_b64, likes, downloads, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?)`
-  ).bind(
-    id, zh || en, en || 'CUSTOM', category, desc, license, author, sourceExt, sourceName,
-    sourceKey, l84Key, sourceFile.size, l84Size, tableB64, createdAt
-  ).run();
+  const author = String(meta.author || 'Nikon 摄影师').trim().slice(0, 24);
 
   const clientId = String(meta.clientId || '').slice(0, 64);
-  if (clientId) {
-    await env.DB.prepare(
-      'INSERT OR IGNORE INTO lut_likes (lut_id, client_id, created_at) VALUES (?, ?, ?)'
-    ).bind(id, clientId, createdAt).run();
+  const statements = [
+    env.DB.prepare('INSERT INTO lut_formats (lut_id,yf4_digest,payload_hash,table_hash) VALUES (?,?,?,?)')
+      .bind(id, digest, payloadHash, tableHash),
+    env.DB.prepare(`INSERT INTO luts (id, zh, en, category, desc, license, author, source_ext, source_name,
+      source_key, l84_key, source_size, l84_size, table_b64, likes, downloads, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?)`)
+      .bind(id, zh || en, en || 'CUSTOM', category, desc, license, author, sourceExt, sourceName,
+        sourceKey, l84Key, sourceFile.size, l84Size, tableB64, createdAt)
+  ];
+  if (clientId) statements.push(env.DB.prepare(
+    'INSERT OR IGNORE INTO lut_likes (lut_id, client_id, created_at) VALUES (?, ?, ?)'
+  ).bind(id, clientId, createdAt));
+
+  // Only expose the new record once all three files exist. The unique indexes also
+  // protect against simultaneous submissions that passed the earlier checks.
+  try {
+    const opts = { httpMetadata: { contentType: 'application/octet-stream' } };
+    await env.BUCKET.put(sourceKey, sourceFile.stream(), opts);
+    await env.BUCKET.put(l84Key, l84File.stream(), opts);
+    await env.BUCKET.put(yf4Key, yf4, opts);
+    await env.DB.batch(statements);
+  } catch (error) {
+    await env.BUCKET.delete([sourceKey, l84Key, yf4Key]);
+    if (/UNIQUE constraint failed/.test(error.message)) return duplicate();
+    console.error('Submission failed', error);
+    return invalid('投稿失败，请稍后重试。', 500);
   }
 
   return Response.json({
@@ -212,7 +245,9 @@ export async function onRequestPost({ request, env }) {
     sourceExt,
     sourceName,
     sourceUrl: `/api/files/${encodeURIComponent(sourceKey)}?name=${encodeURIComponent(sourceName)}`,
-    l84Url: l84Key ? `/api/files/${encodeURIComponent(l84Key)}` : '',
+    l84Url: fileUrl(l84Key),
+    yf4Url: fileUrl(yf4Key),
+    yf4Digest: digest,
     sourceSize: sourceFile.size,
     l84Size,
     tableB64,

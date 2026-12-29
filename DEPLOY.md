@@ -22,7 +22,7 @@
 3. 进入刚创建的 `z5-lut-db` → 点击 **Console（控制台）** 标签页。
 4. 打开本项目的 `schema.sql`，**全选复制里面的 SQL**，粘贴到 Console 里点 **Execute（执行）**，看到成功即可。
 
-### 2. 创建 R2 存储桶（存 `.cube` 源文件 + 4 MiB `.L84` 文件，免流量费）
+### 2. 创建 R2 存储桶（存 CUBE、L84 和 YF4）
 1. 在 Cloudflare 左侧菜单点击 **R2 Object Storage → Create bucket**。
    *(首次开通 R2 可能需要绑一张卡验证身份，免费额度内 10 GB 存储 + 无限下载流量均为 \$0)*
 2. 存储桶名填：`z5-lut-files`，地区选 **APAC（亚太）**，点创建。
@@ -60,6 +60,6 @@
 ## 验证上线成功
 
 打开 **`https://nikonlut0803.online`**：
-- 右上角状态胶囊会自动变成 **`在线运行 · Cloudflare D1 + R2`**。
+- 右上角状态胶囊会自动变成 **`社区已连接`**。
 - 打开 `https://nikonlut0803.online/api/health` 应返回 `{"ok":true,"mode":"cloudflare","d1":true,"dbReady":true,"r2":true}`。
-- 现在全球用户（含大陆裸连）都能访问、转换、上传保留双文件、点赞、下载并一键打包 16 槽位 `.L84`！
+- 检查社区投稿的 CUBE、L84 和 YF4 下载以及两种装卡篮。迁移 R2 时应同时保留 catalog-v1/ 目录。
