@@ -242,7 +242,7 @@
           clientId: getClientId()
         }));
         form.append('sourceFile', sourceBlob, sourceName);
-        form.append('l84File', l84Blob, 'converted.L84');
+        if (l84Blob) form.append('l84File', l84Blob, 'converted.L84');
 
         const res = await fetch('/api/luts', { method: 'POST', body: form });
         const data = await res.json();
@@ -259,9 +259,9 @@
 
       const id = 'user_' + Date.now();
       const srcKey = id + '_src';
-      const l84Key = id + '_l84';
+      const l84Key = l84Blob ? (id + '_l84') : '';
       await LocalR2.put(srcKey, sourceBlob);
-      await LocalR2.put(l84Key, l84Blob);
+      if (l84Blob) await LocalR2.put(l84Key, l84Blob);
 
       const record = {
         id,
@@ -275,7 +275,7 @@
         sourceName,
         sourceKey: srcKey,
         l84Key: l84Key,
-        l84Size: l84Blob.size,
+        l84Size: l84Blob ? l84Blob.size : 0,
         sourceSize: sourceBlob.size,
         likes: 1,
         downloads: 0,

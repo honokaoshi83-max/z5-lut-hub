@@ -936,6 +936,60 @@ input:focus, select:focus, textarea:focus {
   gap: 13px;
 }
 
+.mode-switch {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 5px;
+  margin-bottom: 16px;
+  background: var(--sky-50);
+  border: 1px solid rgba(125, 211, 252, 0.55);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 2px 6px rgba(14, 165, 233, 0.08);
+}
+
+.mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--radius-pill);
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+.mode-btn:hover:not(:disabled) {
+  transform: none;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--sky-600);
+  box-shadow: none;
+}
+
+.mode-btn.active {
+  background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 4px 12px -2px rgba(14, 165, 233, 0.42);
+}
+
+.mode-btn.active:hover:not(:disabled) {
+  color: #ffffff;
+  background: linear-gradient(135deg, #4ec6fa 0%, #0ea5e9 100%);
+}
+
+.conv-submit-btn {
+  width: 100%;
+  padding: 12px 18px;
+  font-size: 14.5px;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
 .form-row-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;

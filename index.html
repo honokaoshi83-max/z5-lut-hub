@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>WonderLantern Z5 LUT Hub · 在线转换与社区收集</title>
-  <link rel="stylesheet" href="css/style.css?v=20261229b">
+  <link rel="stylesheet" href="css/style.css?v=20261229c">
 </head>
 <body>
   <header class="topbar">
@@ -85,9 +85,9 @@
 
           <div class="dropzone" id="conv-dropzone">
             <strong>拖入 LUT 文件到此处，或点击选择</strong>
-            <small>支持 .cube / .3dl / HaldCLUT PNG / .WL3 / .WL3L</small>
+            <small>支持 .cube / .3dl / HaldCLUT PNG / .WL3 / .L84</small>
           </div>
-          <input type="file" id="conv-file-input" accept=".cube,.3dl,.png,.wl3,.wl3l" hidden>
+          <input type="file" id="conv-file-input" accept=".cube,.3dl,.png,.wl3,.wl3l,.l84" hidden>
 
           <div class="conv-preview-box">
             <canvas id="conv-canvas" width="720" height="480"></canvas>
@@ -104,8 +104,14 @@
         </div>
 
         <div class="panel-card">
-          <h2>2. 填写机内菜单名与社区信息</h2>
-          <p class="panel-sub">自动校验 Nikon Z5 固件 GB2312 一级字库与 24 字符上限；发布时同时保留源文件与 <code>.L84</code>。</p>
+          <h2>2. 选择操作模式并填写信息</h2>
+          <p class="panel-sub" id="conv-mode-hint">转换生成机内直出 <code>.L84</code> 并同时保留源文件发布到社区。</p>
+
+          <div class="mode-switch" id="conv-mode-switch" role="tablist" aria-label="转换与发布模式">
+            <button type="button" class="mode-btn" data-mode="local">本地转换下载</button>
+            <button type="button" class="mode-btn active" data-mode="convert_publish">转换并发布</button>
+            <button type="button" class="mode-btn" data-mode="publish_only">单纯发布</button>
+          </div>
 
           <div class="form-grid">
             <div class="form-row-2">
@@ -120,7 +126,7 @@
             </div>
 
             <div class="form-row-2">
-              <div class="field">
+              <div class="field" data-field-group="community">
                 <label for="f-cat">首页分类</label>
                 <select id="f-cat">
                   <option value="film">胶片模拟</option>
@@ -131,13 +137,13 @@
                   <option value="mono">黑白质感</option>
                 </select>
               </div>
-              <div class="field">
+              <div class="field" data-field-group="slot">
                 <label for="f-slot">导出槽位编号（1.L84 ~ 16.L84）</label>
                 <select id="f-slot"></select>
               </div>
             </div>
 
-            <div class="form-row-2">
+            <div class="form-row-2" data-field-group="community">
               <div class="field">
                 <label for="f-author">作者昵称</label>
                 <input type="text" id="f-author" maxlength="24" placeholder="Z5 摄影师">
@@ -153,21 +159,18 @@
               </div>
             </div>
 
-            <div class="field">
+            <div class="field" data-field-group="community">
               <label for="f-desc">风格说明 / 推荐场景</label>
               <textarea id="f-desc" rows="2" placeholder="描述色彩特点、推荐白平衡或拍摄题材..."></textarea>
             </div>
 
             <div class="field-error" id="conv-error"></div>
 
-            <div style="display:flex;gap:10px;flex-wrap:wrap">
-              <button id="btn-convert-only" disabled>仅本地转换下载 .L84</button>
-              <button class="btn-primary" id="btn-convert-publish" disabled style="flex:1">转换并发布到社区（保留双文件）</button>
-            </div>
+            <button class="btn-primary conv-submit-btn" id="btn-conv-submit" disabled>转换并发布到社区（保留双文件）</button>
 
             <div class="progress-wrap" id="conv-progress-wrap">
               <div class="progress-bar"><div class="progress-fill" id="conv-progress-fill"></div></div>
-              <div class="progress-text" id="conv-progress-text">正在生成 4 MiB L84 与四档取景拟合参数...</div>
+              <div class="progress-text" id="conv-progress-text">正在处理...</div>
             </div>
           </div>
         </div>
@@ -261,10 +264,10 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="js/z5-lut-engine.js?v=20261229"></script>
-  <script src="js/sample-photos.js?v=20261229"></script>
-  <script src="js/seed-luts.js?v=20261229"></script>
-  <script src="js/storage.js?v=20261229"></script>
-  <script src="js/app.js?v=20261229"></script>
+  <script src="js/z5-lut-engine.js?v=20261229c"></script>
+  <script src="js/sample-photos.js?v=20261229c"></script>
+  <script src="js/seed-luts.js?v=20261229c"></script>
+  <script src="js/storage.js?v=20261229c"></script>
+  <script src="js/app.js?v=20261229c"></script>
 </body>
 </html>

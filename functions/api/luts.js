@@ -3,7 +3,7 @@
 
 const MAX_SOURCE_BYTES = 8 * 1024 * 1024; // 8 MiB
 const MAX_L84_BYTES = 6 * 1024 * 1024;    // 6 MiB (standard Z84A is ~4.06 MiB)
-const ALLOWED_EXTS = new Set(['CUBE', '3DL', 'PNG', 'WL3', 'WL3L']);
+const ALLOWED_EXTS = new Set(['CUBE', '3DL', 'PNG', 'WL3', 'WL3L', 'L84']);
 
 export async function onRequestGet({ request, env }) {
   if (!env.DB) {
@@ -35,8 +35,8 @@ export async function onRequestGet({ request, env }) {
     author: row.author,
     sourceExt: row.source_ext,
     sourceName: row.source_name,
-    sourceUrl: `/api/files/${encodeURIComponent(row.source_key)}?name=${encodeURIComponent(row.source_name)}`,
-    l84Url: `/api/files/${encodeURIComponent(row.l84_key)}`,
+    sourceUrl: row.source_key ? `/api/files/${encodeURIComponent(row.source_key)}?name=${encodeURIComponent(row.source_name)}` : '',
+    l84Url: row.l84_key ? `/api/files/${encodeURIComponent(row.l84_key)}` : '',
     sourceSize: row.source_size,
     l84Size: row.l84_size,
     tableB64: row.table_b64,
@@ -75,8 +75,8 @@ export async function onRequestPost({ request, env }) {
   const sourceFile = form.get('sourceFile');
   const l84File = form.get('l84File');
 
-  if (!metaRaw || !sourceFile || !l84File) {
-    return Response.json({ error: '缺少必要字段（meta / sourceFile / l84File）' }, { status: 400 });
+  if (!metaRaw || !sourceFile) {
+    return Response.json({ error: '缺少必要字段（meta / sourceFile）' }, { status: 400 });
   }
 
   let meta;
@@ -97,15 +97,17 @@ export async function onRequestPost({ request, env }) {
     return Response.json({ error: '不支持的源文件格式' }, { status: 400 });
   }
 
-  if (sourceFile.size > MAX_SOURCE_BYTES || l84File.size > MAX_L84_BYTES) {
+  if (sourceFile.size > MAX_SOURCE_BYTES || (l84File && l84File.size > MAX_L84_BYTES)) {
     return Response.json({ error: '文件超出体积限制' }, { status: 413 });
   }
 
-  // Verify L84 magic header ('WL3L' at offset 0)
-  const l84Buf = await l84File.arrayBuffer();
-  const magic = new TextDecoder('ascii').decode(new Uint8Array(l84Buf, 0, 4));
-  if (magic !== 'WL3L') {
-    return Response.json({ error: '无效的 .L84 文件头' }, { status: 400 });
+  let l84Buf = null;
+  if (l84File) {
+    l84Buf = await l84File.arrayBuffer();
+    const magic = new TextDecoder('ascii').decode(new Uint8Array(l84Buf, 0, 4));
+    if (magic !== 'WL3L') {
+      return Response.json({ error: '无效的 .L84 文件头' }, { status: 400 });
+    }
   }
 
   const tableB64 = String(meta.tableB64 || '');
@@ -116,26 +118,32 @@ export async function onRequestPost({ request, env }) {
   const id = 'lut_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
   const safeExt = sourceExt.toLowerCase();
   const sourceKey = `sources/${id}.${safeExt}`;
-  const l84Key = `l84/${id}.L84`;
+  const l84Key = l84Buf ? `l84/${id}.L84` : (safeExt === 'l84' ? sourceKey : '');
   const sourceName = String(meta.sourceName || `${en || id}.${safeExt}`).slice(0, 120);
   const createdAt = new Date().toISOString().slice(0, 10);
 
-  // Store both original source file and .L84 binary in Cloudflare R2
-  await Promise.all([
-    env.BUCKET.put(sourceKey, await sourceFile.arrayBuffer(), {
+  const srcBuf = await sourceFile.arrayBuffer();
+  const puts = [
+    env.BUCKET.put(sourceKey, srcBuf, {
       httpMetadata: {
         contentType: safeExt === 'png' ? 'image/png' : 'application/octet-stream',
         cacheControl: 'public, max-age=31536000, immutable'
       }
-    }),
-    env.BUCKET.put(l84Key, l84Buf, {
-      httpMetadata: {
-        contentType: 'application/octet-stream',
-        cacheControl: 'public, max-age=31536000, immutable'
-      }
     })
-  ]);
+  ];
+  if (l84Buf) {
+    puts.push(
+      env.BUCKET.put(l84Key, l84Buf, {
+        httpMetadata: {
+          contentType: 'application/octet-stream',
+          cacheControl: 'public, max-age=31536000, immutable'
+        }
+      })
+    );
+  }
+  await Promise.all(puts);
 
+  const l84Size = l84Buf ? l84Buf.byteLength : (safeExt === 'l84' ? srcBuf.byteLength : 0);
   const category = String(meta.category || 'film').slice(0, 24);
   const desc = String(meta.desc || '').trim().slice(0, 300);
   const license = String(meta.license || 'CC BY 4.0').slice(0, 32);
@@ -147,7 +155,7 @@ export async function onRequestPost({ request, env }) {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?)`
   ).bind(
     id, zh || en, en || 'CUSTOM', category, desc, license, author, sourceExt, sourceName,
-    sourceKey, l84Key, sourceFile.size, l84Buf.byteLength, tableB64, createdAt
+    sourceKey, l84Key, sourceFile.size, l84Size, tableB64, createdAt
   ).run();
 
   const clientId = String(meta.clientId || '').slice(0, 64);
@@ -168,9 +176,9 @@ export async function onRequestPost({ request, env }) {
     sourceExt,
     sourceName,
     sourceUrl: `/api/files/${encodeURIComponent(sourceKey)}?name=${encodeURIComponent(sourceName)}`,
-    l84Url: `/api/files/${encodeURIComponent(l84Key)}`,
+    l84Url: l84Key ? `/api/files/${encodeURIComponent(l84Key)}` : '',
     sourceSize: sourceFile.size,
-    l84Size: l84Buf.byteLength,
+    l84Size,
     tableB64,
     likes: 1,
     downloads: 0,
