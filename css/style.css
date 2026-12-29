@@ -458,29 +458,55 @@ input:focus, select:focus, textarea:focus {
 }
 
 .hero-stats {
-  display: flex;
-  gap: 10px;
+  display: inline-flex;
+  align-items: stretch;
   margin-top: 18px;
-  flex-wrap: wrap;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 10px 26px -8px rgba(14, 165, 233, 0.22);
+  overflow: hidden;
 }
 
-.stat-item {
-  font-size: 12px;
+.stat-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 22px;
+  min-width: 102px;
+  gap: 2px;
+}
+
+.stat-cell + .stat-cell::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(56, 189, 248, 0.35), transparent);
+}
+
+.stat-cell strong {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.stat-cell span {
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.84);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(125, 211, 252, 0.55);
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
-  box-shadow: 0 3px 10px rgba(14, 165, 233, 0.08);
-}
-
-.stat-item strong {
-  color: var(--sky-600);
-  font-size: 14.5px;
-  font-weight: 800;
-  margin-right: 4px;
+  letter-spacing: 0.4px;
 }
 
 .hero-actions {
@@ -1470,15 +1496,21 @@ input:focus, select:focus, textarea:focus {
     line-height: 1.6;
   }
   .hero-stats {
-    gap: 6px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
     margin-top: 12px;
+    border-radius: 15px;
   }
-  .stat-item {
-    font-size: 11.5px;
-    padding: 4px 10px;
+  .stat-cell {
+    padding: 8px 6px;
+    min-width: 0;
   }
-  .stat-item strong {
-    font-size: 13px;
+  .stat-cell strong {
+    font-size: 17px;
+  }
+  .stat-cell span {
+    font-size: 11px;
   }
   .hero-actions {
     width: 100%;
