@@ -406,17 +406,43 @@
     throw new Error('不支持的文件格式，请使用 .cube、.3dl、HaldCLUT PNG、.WL3 或 .L84');
   }
 
+  function findDuplicateLut(table) {
+    const all = LocalDB.getAllLuts();
+    const len = table.length;
+    const THRESHOLD = 154; // ~0.6 / 255 average RGB difference across all 4913 LUT nodes
+    for (const existing of all) {
+      const ref = LocalDB.getTable(existing);
+      if (!ref || ref.length !== len) continue;
+      let diffSum = 0;
+      let same = true;
+      for (let i = 0; i < len; i++) {
+        diffSum += Math.abs(table[i] - ref[i]);
+        if (i % 512 === 511 && diffSum / (i + 1) > THRESHOLD * 2.5) {
+          same = false;
+          break;
+        }
+      }
+      if (same && diffSum / len <= THRESHOLD) return existing;
+    }
+    return null;
+  }
+
   async function loadConverterFile(file) {
     try {
       const { ext, parsed } = await readLutFile(file);
-      state.convItem = { file, ext, parsed, table: parsed.table, grid: parsed.grid };
+      const duplicateOf = findDuplicateLut(parsed.table);
+      state.convItem = { file, ext, parsed, table: parsed.table, grid: parsed.grid, duplicateOf };
       const stem = parsed.title || file.name.replace(/\.[^.]+$/, '');
       $('f-zh').value = (parsed.zh || stem).slice(0, 24);
       $('f-en').value = (parsed.en || stem.replace(/[^ -~]/g, '').trim() || 'Custom LUT').slice(0, 24);
       $('conv-file-meta').textContent = `已载入：${file.name} (${formatSize(file.size)})${parsed.note ? ' · ' + parsed.note : ''}`;
       renderConverterPreview();
       validateConverterForm();
-      toast('LUT 解析成功，已生成实时预览');
+      if (duplicateOf) {
+        toast(`检测到重复 LUT：与「${duplicateOf.zh || duplicateOf.en}」色彩一致`);
+      } else {
+        toast('LUT 解析成功，已生成实时预览');
+      }
     } catch (e) {
       $('conv-error').textContent = e.message;
       toast(e.message);
@@ -469,7 +495,12 @@
     const slot = Number($('f-slot').value) || 1;
     let err = '';
     if (hasFile) {
-      err = lutEngine.checkZh(zh) || lutEngine.checkEn(en) || (!zh && !en ? '请至少填写中文名或英文名' : '');
+      const dup = state.convItem.duplicateOf;
+      if (dup && state.convMode !== 'local') {
+        err = `检测到重复 LUT：与社区已有的「${dup.zh || dup.en}」色彩一致，请勿重复发布（可切换为「本地转换下载」自己使用）`;
+      } else {
+        err = lutEngine.checkZh(zh) || lutEngine.checkEn(en) || (!zh && !en ? '请至少填写中文名或英文名' : '');
+      }
     }
     $('conv-error').textContent = err;
     const btn = $('btn-conv-submit');

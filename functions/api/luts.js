@@ -5,6 +5,24 @@ const MAX_SOURCE_BYTES = 8 * 1024 * 1024; // 8 MiB
 const MAX_L84_BYTES = 6 * 1024 * 1024;    // 6 MiB (standard Z84A is ~4.06 MiB)
 const ALLOWED_EXTS = new Set(['CUBE', '3DL', 'PNG', 'WL3', 'WL3L', 'L84']);
 
+const BUILTIN_LUT_HASHES = {
+  '7fdbec1544af432c69cde772c7e01db454a5035f49360a0ce7f91103abfcf87e': '经典胶片',
+  'd75c29eb48b8d0a8455c759605b567abd764193d458439bf8607310f5718e2bc': '电影青橙',
+  '7194a933540e6ce5a43863b7792dc0e9488d0b31fd1fb7d362379b757db9fa27': '日系清透',
+  '6f3759521e9434f99364ad27c33311eb3ef922ecb58612847beacaa21f5f0a9b': '人像柔光',
+  'a30f95c67a6ba01d0cb4493aba5ca3c12032be9b6f963f617bbc2e9fd3c2012f': '风光浓郁',
+  '6a312b5797d545bd7d61d3442613cd3f7e35c2bfa087bf34b0bd87bec838d71c': '复古暖调',
+  'cd7789ea184ff3dc13f29e4b2b16b6479de5d4c3c26d119ae54c4d35d461b178': '冷峻蓝调',
+  'bbd4545c3bb08c937ab13920a715e573f416d1f0d104b4524e2af62fad817e5c': '黑白经典',
+  '6d19b1ef235b4d3b4cd190300d2f3a6f4ccff48559e20eec064dcf86d2ebfd18': '哑光褪色',
+  '061b9b954a28b1eaaf5eac3a22e44f62839a95ad0a4de29c4d03f0dfca9c1b57': '暖调负片'
+};
+
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 export async function onRequestGet({ request, env }) {
   if (!env.DB) {
     return Response.json({ error: 'D1 binding (DB) not configured' }, { status: 500 });
@@ -113,6 +131,24 @@ export async function onRequestPost({ request, env }) {
   const tableB64 = String(meta.tableB64 || '');
   if (tableB64.length < 30000 || tableB64.length > 50000) {
     return Response.json({ error: '无效的 17³ 色表数据' }, { status: 400 });
+  }
+
+  // Server-side duplicate detection (checks 10 built-in presets + existing D1 community LUTs)
+  const tableHash = await sha256Hex(tableB64);
+  if (BUILTIN_LUT_HASHES[tableHash]) {
+    return Response.json(
+      { error: `该 LUT 与站内已有预设「${BUILTIN_LUT_HASHES[tableHash]}」色彩重复，请勿重复发布` },
+      { status: 409 }
+    );
+  }
+  const existingDup = await env.DB.prepare(
+    'SELECT id, zh, en FROM luts WHERE table_b64 = ? LIMIT 1'
+  ).bind(tableB64).first();
+  if (existingDup) {
+    return Response.json(
+      { error: `该 LUT 与社区已有的「${existingDup.zh || existingDup.en}」色彩重复，请勿重复发布` },
+      { status: 409 }
+    );
   }
 
   const id = 'lut_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
