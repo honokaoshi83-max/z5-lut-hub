@@ -20,12 +20,12 @@ with sync_playwright() as pw:
     page.goto('http://127.0.0.1:8060/', wait_until='networkidle')
     cards = page.locator('.lut-card')
     print('cards',cards.count())
-    assert cards.count()==10
+    assert cards.count()==44
     page.fill('#search-input',page.locator('.card-title').first.inner_text())
     assert cards.count()==1
     page.fill('#search-input','')
     page.locator('.cat-pill').nth(1).click()
-    assert cards.count()<10
+    assert 0 < cards.count() < 44
     page.locator('.cat-pill').first.click()
     page.locator('.like-btn').first.click()
     page.wait_for_selector('.liked')

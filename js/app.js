@@ -263,10 +263,8 @@
     $('basket-count').textContent = LocalDB.getBasket().length;
   }
 
-  function renderGallery() {
-    updateHeroStats();
-    const grid = $('lut-grid');
-    const list = getFilteredLuts();
+  function refreshCamera() {
+    $('basket-count').textContent = LocalDB.getBasket().length;
     const camera = LocalDB.getCamera();
     document.querySelectorAll('[data-camera]').forEach(btn => {
       btn.setAttribute('aria-pressed', String(btn.dataset.camera === camera));
@@ -274,6 +272,26 @@
     $('open-basket').setAttribute('aria-label', '打开 ' + camera + ' 装卡篮');
     const basketIds = new Set(LocalDB.getBasket().map(x => x.lutId));
 
+    document.querySelectorAll('.basket-toggle').forEach(button => {
+      button.textContent = basketIds.has(button.dataset.id) ? '✓ ' + camera + ' 已选' : '+ ' + camera + ' 装卡篮';
+    });
+  }
+
+  const previewObserver = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting || !target.isConnected || !target.drawPreview) continue;
+      previewObserver.unobserve(target);
+      target.drawPreview();
+      delete target.drawPreview;
+    }
+  }, { rootMargin: '320px' });
+
+  function renderGallery() {
+    updateHeroStats();
+    const grid = $('lut-grid');
+    const list = getFilteredLuts();
+    previewObserver.disconnect();
+    refreshCamera();
     if (!list.length) {
       grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">没有找到匹配的 LUT 预设，试试切换分类或前往「投稿」上传你的第一个预设。</div>`;
       return;
@@ -283,7 +301,7 @@
     for (const item of list) {
       const card = document.createElement('article');
       card.className = 'lut-card';
-      const inBasket = basketIds.has(item.id);
+
       card.innerHTML = `
         <div class="card-preview-wrap">
           <canvas width="${CARD_W}" height="${CARD_H}"></canvas>
@@ -312,7 +330,7 @@
           <div class="card-actions">
             <button class="like-btn ${item.liked ? 'liked' : ''}">♥ ${item.likes}</button>
             <div class="spacer"></div>
-            <button class="btn-sm basket-toggle">${inBasket ? '✓ ' + camera + ' 已选' : '+ ' + camera + ' 装卡篮'}</button>
+            <button class="btn-sm basket-toggle"></button>
             <button class="btn-sm btn-primary open-detail">详情 / 下载</button>
           </div>
         </div>
@@ -320,7 +338,8 @@
 
       // Render real-time LUT preview on canvas
       const canvas = card.querySelector('canvas');
-      if (state.samplePixels) {
+      canvas.drawPreview = () => {
+        if (!state.samplePixels) return;
         const ctx = canvas.getContext('2d');
         const table = LocalDB.getTable(item);
         const graded = lutEngine.lutRgb(table, state.samplePixels, new Uint8ClampedArray(state.samplePixels.length));
@@ -348,7 +367,8 @@
           if (!wasHeld) openDetailModal(item.id);
         };
         wrap.onpointerleave = wrap.onpointercancel = restore;
-      }
+      };
+      previewObserver.observe(canvas);
 
       card.querySelector('.card-title').onclick = () => openDetailModal(item.id);
       card.querySelector('.open-detail').onclick = () => openDetailModal(item.id);
@@ -357,19 +377,22 @@
         toast(liked ? `已点赞「${item.zh}」` : `已取消点赞`);
         renderGallery();
       };
-      card.querySelector('.basket-toggle').onclick = () => {
-        if (inBasket) {
+      const toggle = card.querySelector('.basket-toggle');
+      toggle.dataset.id = item.id;
+      toggle.onclick = () => {
+        if (LocalDB.getBasket().some(x => x.lutId === item.id)) {
           LocalDB.removeFromBasket(item.id);
           toast(`已从装卡篮移除「${item.zh}」`);
         } else {
           const res = LocalDB.addToBasket(item.id);
           toast(res.ok ? `已加入装卡篮（默认 ${slotName(res.slot)}）` : res.reason);
         }
-        renderGallery();
+        refreshCamera();
       };
 
       grid.appendChild(card);
     }
+    refreshCamera();
   }
 
   function escapeHtml(s) {
@@ -388,6 +411,14 @@
     $('dm-cat').textContent = CAT_LABEL[item.category] || '自定义';
     $('dm-author').textContent = item.author || 'Nikon LUT 社区';
     $('dm-license').textContent = item.license || 'MIT';
+    if (item.pack === 'z30') {
+      const link = document.createElement('a');
+      link.href = 'vendor/z30/PRESETS.txt';
+      link.textContent = '来源与许可';
+      link.target = '_blank';
+      link.rel = 'noopener';
+      $('dm-license').replaceChildren(link);
+    }
     $('dm-src-fmt').textContent = `${item.sourceExt || 'CUBE'} (${formatSize(item.sourceSize)})`;
     $('dm-l84-size').textContent = item.l84Size ? formatSize(item.l84Size) : '按需实时生成 (~4.06 MiB)';
     $('dm-downloads').textContent = item.downloads.toLocaleString();
@@ -939,7 +970,7 @@
       btn.onclick = () => {
         if (state.busy || btn.dataset.camera === LocalDB.getCamera()) return;
         LocalDB.selectCamera(btn.dataset.camera);
-        renderGallery();
+        refreshCamera();
         toast('已切换到 ' + btn.dataset.camera + ' 装卡篮');
       };
     });

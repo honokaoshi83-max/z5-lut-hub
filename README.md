@@ -7,6 +7,10 @@
 | Z5 | L84 | `/LUT/1.L84` 至 `/LUT/16.L84` | 分享、下载、装卡篮 |
 | Z30 | ZYF4 DLTP v5 | `/Z30/LUT/LUT01.YF4` 至 `/Z30/LUT/LUT16.YF4` | 分享、下载、装卡篮 |
 
+## 内置预设
+
+34 款 Z30 预设来自 Wonder Lantern Z30 89f9bae 的 builtin_luts.zip，按原有六类合并展示。原始 CUBE、转换后的 L84 与 YF4 在 R2 的 z30-pack/ 下，迁移时需保留。署名及许可见 [PRESETS.txt](vendor/z30/PRESETS.txt)。运行 `node tests/catalog.cjs` 检查内置数量、重复、分类及色表摘要。静态测试站启动后运行 `python tests/touch.py` 验证触控切换。
+
 ## 投稿和下载
 
 投稿使用标准 3D CUBE，浏览器先生成普通精度的 YF4 和 L84，再将三份文件一起上传。单独转换只在浏览器内处理。Z5 的其他输入格式仍可本地转换。社区详情可分别下载三个文件，机型决定默认槽位显示、加入的篮子和打包路径。

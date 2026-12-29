@@ -26,7 +26,7 @@ export async function onRequestPost({ params, request, env }) {
     liked = true;
   }
 
-  if (lutId.startsWith('z5_builtin_')) {
+  if (/^z(?:5|30)_builtin_/.test(lutId)) {
     await env.DB.prepare(
       `INSERT INTO seed_stats (lut_id, likes_delta, downloads_delta) VALUES (?, ?, 0)
        ON CONFLICT(lut_id) DO UPDATE SET likes_delta = likes_delta + ?`

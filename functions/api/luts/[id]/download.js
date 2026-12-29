@@ -5,7 +5,7 @@ export async function onRequestPost({ params, env }) {
   const lutId = String(params.id || '').slice(0, 64);
   if (!lutId) return Response.json({ error: 'Missing lutId' }, { status: 400 });
 
-  if (lutId.startsWith('z5_builtin_')) {
+  if (/^z(?:5|30)_builtin_/.test(lutId)) {
     await env.DB.prepare(
       `INSERT INTO seed_stats (lut_id, likes_delta, downloads_delta) VALUES (?, 0, 1)
        ON CONFLICT(lut_id) DO UPDATE SET downloads_delta = downloads_delta + 1`
