@@ -138,8 +138,8 @@
       const seeds = (root.Z5_SEED_LUTS || []).map(item => {
         const patch = (state.statsPatch && state.statsPatch[item.id]) || { likesDelta: 0, downloadsDelta: 0 };
         return Object.assign({}, item, {
-          likes: item.likes + (patch.likesDelta || 0),
-          downloads: item.downloads + (patch.downloadsDelta || 0),
+          likes: Math.max(0, item.likes + (patch.likesDelta || 0)),
+          downloads: Math.max(0, item.downloads + (patch.downloadsDelta || 0)),
           liked: (state.likedIds || []).includes(item.id)
         });
       });

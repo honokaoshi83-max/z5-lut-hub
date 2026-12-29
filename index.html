@@ -20,7 +20,6 @@
       <nav class="nav-tabs" aria-label="主导航">
         <button class="nav-tab active" data-view="gallery">社区发现</button>
         <button class="nav-tab" data-view="converter">在线转换 &amp; 投稿</button>
-        <button class="nav-tab" data-view="arch">上线架构对照</button>
       </nav>
 
       <div class="topbar-actions">
@@ -170,32 +169,6 @@
               <div class="progress-bar"><div class="progress-fill" id="conv-progress-fill"></div></div>
               <div class="progress-text" id="conv-progress-text">正在生成 4 MiB L84 与四档取景拟合参数...</div>
             </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. 离线原型与正式上线架构对照 -->
-    <section id="view-arch" class="view-panel">
-      <div class="panel-card">
-        <h2>离线原型 ↔ 正式在线架构对照</h2>
-        <p class="panel-sub">当前页面所有核心逻辑（转换引擎、存储接口、社区状态）已按正式上线架构解耦，后续上线只需替换存储适配层即可。</p>
-        <div class="arch-grid">
-          <div class="arch-card">
-            <h3>1. L84 转换内核（已就绪）</h3>
-            <p><strong>当前</strong>：<code>js/z5-lut-engine.js</code> 直接抽离自你们仓库的 <code>Z5-LUT-Converter.html</code>。<br><br><strong>上线后</strong>：完全复用同一套 JS 逻辑（可套一层 Web Worker），<strong>零后端算力成本</strong>。</p>
-          </div>
-          <div class="arch-card">
-            <h3>2. 双文件存储（源文件 + L84）</h3>
-            <p><strong>当前</strong>：<code>LocalR2</code>（浏览器 IndexedDB）保存用户上传的 <code>.cube</code> 等源文件与 4 MiB <code>.L84</code>。<br><br><strong>上线后</strong>：替换为 <strong>Cloudflare R2</strong>（Presigned URL 直传，免下行流量费）。</p>
-          </div>
-          <div class="arch-card">
-            <h3>3. 社区元数据与排行</h3>
-            <p><strong>当前</strong>：<code>LocalDB</code>（localStorage）维护 LUT 列表、分类、点赞记录、下载计数和 16 槽位装卡篮。<br><br><strong>上线后</strong>：替换为 <strong>Supabase (PostgreSQL + Auth)</strong>，支持多用户登录与全局排行。</p>
-          </div>
-          <div class="arch-card">
-            <h3>4. Z5 16 槽位装卡篮</h3>
-            <p><strong>当前</strong>：纯浏览器端将所选预设按 <code>LUT/1.L84</code> ~ <code>16.L84</code> 打包成 ZIP。<br><br><strong>上线后</strong>：同样保持纯前端打包，服务器零压缩开销，解压直接拷入卡槽 1。</p>
           </div>
         </div>
       </div>
