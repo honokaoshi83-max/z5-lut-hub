@@ -3,23 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>WonderLantern Z5 LUT Hub · 在线转换与社区收集</title>
-  <link rel="stylesheet" href="css/style.css?v=20261229e">
+  <title>Nikon LUT Hub · 在线转换与社区收集</title>
+  <link rel="stylesheet" href="css/style.css?v=20261229z30">
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand" id="brand-home">
-        <img class="brand-mark-img" src="assets/img/brand-icon.jpg" alt="WonderLantern Z5">
+        <img class="brand-mark-img" src="assets/img/brand-icon.jpg" alt="Nikon LUT Hub">
         <div class="brand-text">
-          <strong>Z5 LUT Hub</strong>
-          <small>WONDER LANTERN · L84</small>
+          <strong>Nikon LUT Hub</strong>
+          <small>WONDER LANTERN · Z5 / Z30</small>
         </div>
       </div>
 
       <nav class="nav-tabs" aria-label="主导航">
         <button class="nav-tab active" data-view="gallery">社区发现</button>
-        <button class="nav-tab" data-view="converter">在线转换 &amp; 投稿</button>
+        <button class="nav-tab" data-view="converter">Z5 转换 &amp; 投稿</button>
+        <button class="nav-tab" data-view="z30">Z30 转换</button>
       </nav>
 
       <div class="topbar-actions">
@@ -27,7 +28,7 @@
           <span class="offline-dot"></span>离线原型 · 本地 R2 + DB
         </span>
         <button class="basket-btn" id="open-basket">
-          SD 卡装卡篮 <span class="badge-count" id="basket-count">0</span>
+          Z5 装卡篮 <span class="badge-count" id="basket-count">0</span>
         </button>
       </div>
     </div>
@@ -38,9 +39,9 @@
     <section id="view-gallery" class="view-panel active">
       <div class="hero">
         <div class="hero-left">
-          <div class="hero-kicker">✦ WONDER LANTERN · NIKON Z5</div>
-          <h1>Nikon Z5 <span>L84 LUT</span> 社区与转换中心</h1>
-          <p>收录 WonderLantern Z5 随包预设与社区分享，支持在线将 <code>.cube</code> / <code>.3dl</code> / HaldCLUT 转为机内直出 <code>.L84</code>，同时完整保留源文件与成品。</p>
+          <div class="hero-kicker">✦ WONDER LANTERN · Z5 / Z30</div>
+          <h1>Nikon <span>LUT</span> 社区与转换中心</h1>
+          <p>探索 Nikon LUT 社区分享和 WonderLantern 预设。Z5 支持转换、投稿和装卡下载（<code>.L84</code>），Z30 可在浏览器本地将 <code>.cube</code> 转为照片 LUT（<code>.YF4</code>）。</p>
           <div class="hero-stats" aria-label="社区实时统计">
             <div class="stat-cell">
               <strong id="stat-total">0</strong>
@@ -57,7 +58,8 @@
           </div>
         </div>
         <div class="hero-actions">
-          <button class="btn-primary" id="hero-go-convert">+ 上传 / 转换 LUT</button>
+          <button class="btn-primary" id="hero-go-convert">Z5 转换与投稿</button>
+          <button id="hero-z30">Z30 转换为 YF4</button>
           <button id="global-sample-btn">更换预览样片</button>
           <input type="file" id="global-sample-input" accept="image/jpeg,image/png,image/webp" hidden>
         </div>
@@ -88,7 +90,7 @@
     <section id="view-converter" class="view-panel">
       <div class="converter-layout">
         <div class="panel-card">
-          <h2>1. 导入 LUT 并实时预览</h2>
+          <h2>1. 导入 LUT 并预览 Z5 效果</h2>
           <p class="panel-sub">拖入或选择你的 LUT 文件，马上看调色效果，按住图片就能对比原图。</p>
 
           <div class="dropzone" id="conv-dropzone">
@@ -153,7 +155,7 @@
             <div class="form-row-2" data-field-group="community">
               <div class="field">
                 <label for="f-author">作者昵称</label>
-                <input type="text" id="f-author" maxlength="24" placeholder="Z5 摄影师">
+                <input type="text" id="f-author" maxlength="24" placeholder="Nikon 摄影师">
               </div>
               <div class="field">
                 <label for="f-license">分享许可协议</label>
@@ -182,6 +184,54 @@
           </div>
         </div>
       </div>
+    </section>
+    <section id="view-z30" class="view-panel">
+      <div class="converter-layout">
+        <div class="panel-card">
+          <h2>1. 导入 Z30 照片 LUT</h2>
+          <p class="panel-sub">转换在本机完成，源文件和成品都不会上传到社区。</p>
+          <button type="button" class="dropzone" id="z30-drop">
+            <strong id="z30-file-name">拖入 .cube 文件，或点击选择</strong>
+            <small>标准 3D LUT · 2–65 阶 · UTF-8 · 最大 32 MiB</small>
+          </button>
+          <input type="file" id="z30-file" accept=".cube" hidden>
+          <p class="panel-sub">仅支持 0–1 输入范围的照片 LUT。请使用原始 .cube 文件，无法直接导入 Z5 的 .L84 或云创色彩 .NP3。</p>
+          <div class="z30-guide">
+            <strong>装卡位置</strong>
+            <code id="z30-path"></code>
+            从 SD 卡根目录进入 Z30 文件夹，将下载的文件放入 LUT 子目录。请先备份同名文件。
+          </div>
+        </div>
+        <form class="panel-card form-grid" id="z30-form">
+          <h2>2. 设置机内名称与槽位</h2>
+          <div class="field">
+            <label for="z30-title">机内名称（1–32 个可打印 ASCII 字符）</label>
+            <input id="z30-title" type="text" placeholder="例如 Summer Film" autocomplete="off">
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="z30-slot">槽位</label>
+              <select id="z30-slot"></select>
+            </div>
+            <div class="field">
+              <label for="z30-quality">转换精度</label>
+              <select id="z30-quality">
+                <option value="normal">普通精度</option>
+                <option value="precise">高精度（更慢）</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn-primary" id="z30-run">转换并下载 YF4</button>
+          <button type="button" id="z30-cancel" hidden>取消转换</button>
+          <div role="status" id="z30-status"></div>
+          <p class="panel-sub">首次转换需加载约 16 MiB 的运行环境，计算可能需要几分钟。手机内存不足时请改用电脑。此适配尚未经过相机实测。</p>
+        </form>
+      </div>
+      <p class="z30-credit">© 2026 Wonder Lantern Z30 contributors ·
+        <a href="https://github.com/WonderLantern/wonder-lantern-z30/tree/89f9baeadf35fb7401a5d67a8e5287c5baaeb1d8">Z30 项目 @ 89f9bae</a> ·
+        <a href="vendor/z30/LICENSE.txt">社区许可证</a> ·
+        <a href="vendor/z30/NOTICE">署名</a> · 免费在线转换适配，非 Z30 官方打包器
+      </p>
     </section>
   </main>
 
@@ -274,7 +324,8 @@
   <script src="js/z5-lut-engine.js?v=20261229d"></script>
   <script src="js/sample-photos.js?v=20261229d"></script>
   <script src="js/seed-luts.js?v=20261229d"></script>
-  <script src="js/storage.js?v=20261229d"></script>
-  <script src="js/app.js?v=20261229g"></script>
+  <script src="js/storage.js?v=20261229z30"></script>
+  <script src="js/app.js?v=20261229z30"></script>
+  <script src="js/z30-converter.js"></script>
 </body>
 </html>

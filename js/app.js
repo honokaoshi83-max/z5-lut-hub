@@ -252,7 +252,7 @@
           </div>
           <p class="card-desc">${escapeHtml(item.desc || '')}</p>
           <div class="card-meta">
-            <span>by ${escapeHtml(item.author || 'Z5 社区')}</span>
+            <span>by ${escapeHtml(item.author || 'Nikon LUT 社区')}</span>
             <span>⬇ ${item.downloads.toLocaleString()}</span>
           </div>
           <div class="card-actions">
@@ -332,7 +332,7 @@
     $('dm-en').textContent = item.en || '';
     $('dm-desc').textContent = item.desc || '';
     $('dm-cat').textContent = CAT_LABEL[item.category] || '自定义';
-    $('dm-author').textContent = item.author || 'Z5 社区';
+    $('dm-author').textContent = item.author || 'Nikon LUT 社区';
     $('dm-license').textContent = item.license || 'MIT';
     $('dm-src-fmt').textContent = `${item.sourceExt || 'CUBE'} (${formatSize(item.sourceSize)})`;
     $('dm-l84-size').textContent = item.l84Size ? formatSize(item.l84Size) : '按需实时生成 (~4.06 MiB)';
@@ -565,7 +565,7 @@
           category: $('f-cat').value,
           desc: $('f-desc').value.trim(),
           license: $('f-license').value,
-          author: $('f-author').value.trim() || 'Z5 摄影师',
+          author: $('f-author').value.trim() || 'Nikon 摄影师',
           sourceExt: state.convItem.ext,
           sourceName: state.convItem.file.name,
           sourceBlob: state.convItem.file,
@@ -695,7 +695,7 @@
       for (let i = 1; i <= 16; i++) sel.add(new Option(`${i}.L84`, String(i)));
     }
     $('f-slot').value = '11';
-    $('f-author').value = LocalDB.getState().authorName || 'Z5 摄影师';
+    $('f-author').value = LocalDB.getState().authorName || 'Nikon 摄影师';
   }
 
   function bindEvents() {
@@ -704,6 +704,7 @@
     });
     $('brand-home').onclick = () => switchView('gallery');
     $('hero-go-convert').onclick = () => switchView('converter');
+    $('hero-z30').onclick = () => switchView('z30');
 
     $('search-input').oninput = e => {
       state.query = e.target.value;

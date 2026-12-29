@@ -60,7 +60,7 @@
       statsPatch: {},
       likedIds: [],
       basket: [],
-      authorName: 'Z5 摄影师'
+      authorName: 'Nikon 摄影师'
     };
   }
 
@@ -270,7 +270,7 @@
         category,
         desc: desc || '社区用户上传的 Z5 自定义 LUT',
         license: license || 'CC BY 4.0',
-        author: author || loadState().authorName || 'Z5 摄影师',
+        author: author || loadState().authorName || 'Nikon 摄影师',
         sourceExt: sourceExt.toUpperCase(),
         sourceName,
         sourceKey: srcKey,

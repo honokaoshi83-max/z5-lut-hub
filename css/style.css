@@ -1458,19 +1458,6 @@ input:focus, select:focus, textarea:focus {
     padding: 6px 12px;
     font-size: 12.5px;
   }
-  .nav-tabs {
-    order: 3;
-    width: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 4px;
-  }
-  .nav-tab {
-    padding: 7px 8px;
-    font-size: 13px;
-    text-align: center;
-  }
-
   .container {
     padding: 14px;
   }
@@ -1638,4 +1625,52 @@ input:focus, select:focus, textarea:focus {
     gap: 8px;
     padding: 8px 10px;
   }
+}
+
+/* Nikon Z30 photo LUT */
+#view-z30 .panel-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#z30-drop {
+  width: 100%;
+  flex-direction: column;
+}
+#z30-cancel[hidden], #z30-status:empty {
+  display: none;
+}
+.z30-guide, #z30-status:not(:empty) {
+  background: var(--surface-soft);
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  line-height: 1.7;
+  font-size: 14px;
+}
+.z30-guide code {
+  display: block;
+  width: fit-content;
+  margin: 6px 0;
+  color: #075985;
+}
+.z30-credit {
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--text-muted);
+}
+.z30-credit a { color: #0369a1; }
+@media (max-width: 800px) {
+  .topbar-inner { height: auto; flex-wrap: wrap; padding: 10px 14px; }
+  .nav-tabs {
+    order: 3;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1.35fr 1fr;
+    padding: 4px;
+  }
+  .nav-tab { padding: 7px 3px; }
+}
+@media (max-width: 640px) {
+  #global-sample-btn { grid-column: 1 / -1; }
+  #view-z30 .panel-card { padding: 18px; }
 }

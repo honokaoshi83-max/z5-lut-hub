@@ -1,4 +1,4 @@
-# WonderLantern Z5 LUT Hub — 部署到 `nikonlut0803.online` 完整步骤
+# Nikon LUT Hub — 部署到 `nikonlut0803.online` 完整步骤
 
 全程在 **Cloudflare 网页后台** 完成，**不需要装 Node.js，不需要买云服务器，费用 \$0**。
 
